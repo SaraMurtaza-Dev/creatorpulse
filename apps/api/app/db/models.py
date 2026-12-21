@@ -1,0 +1,215 @@
+from sqlalchemy import Column, Integer, String, JSON, DateTime, Float, Boolean, ForeignKey, Text
+from sqlalchemy.orm import relationship
+from sqlalchemy.sql import func
+from .session import Base
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    email = Column(String, unique=True, index=True)
+    hashed_password = Column(String)
+    full_name = Column(String)
+    role = Column(String, default="campaign_manager", nullable=False, index=True)  # "admin" | "campaign_manager"
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    verification_code = Column(String, nullable=True)
+    verification_code_expires_at = Column(DateTime(timezone=True), nullable=True)
+
+    brand = relationship("Brand", back_populates="user", uselist=False)
+    sequences = relationship("Sequence", back_populates="user")
+    creators = relationship("Creator", back_populates="user")
+    leads = relationship("Lead", back_populates="user")
+    email_logs = relationship("EmailLog", back_populates="user")
+    activity_logs = relationship("ActivityLog", back_populates="user_rel")
+    replies = relationship("Reply", back_populates="user")
+
+class Brand(Base):
+    __tablename__ = "brands"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"))
+    name = Column(String)
+    website = Column(String)
+    industry = Column(String, nullable=True)
+    location = Column(String, nullable=True)
+    summary = Column(String, nullable=True)
+    products = Column(JSON, nullable=True)
+    services = Column(JSON, nullable=True)
+    budget = Column(String, nullable=True)
+    tier = Column(String, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    user = relationship("User", back_populates="brand")
+
+class Sequence(Base):
+    __tablename__ = "sequences"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, index=True)
+    status = Column(String, default="Draft") # Draft, Active, Paused
+    leads_count = Column(Integer, default=0)
+    replied_count = Column(Integer, default=0)
+    open_rate = Column(Float, default=0.0)
+    reply_rate = Column(Float, default=0.0)
+    last_active = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    steps = Column(JSON, default=list) # List of steps in the sequence
+    is_ai_generated = Column(Boolean, default=False)
+    timezone = Column(String, default="UTC")
+    send_start_time = Column(String, default="09:00:00") # "HH:MM:SS" local time
+    send_end_time = Column(String, default="17:00:00") # "HH:MM:SS" local time
+    send_days = Column(JSON, default=[0, 1, 2, 3, 4]) # List of integers 0-6 (Mon-Sun)
+    use_contacts_time_zone = Column(Boolean, default=True)
+    skip_holidays = Column(Boolean, default=True)
+    user_id = Column(Integer, ForeignKey("users.id"))
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+    user = relationship("User", back_populates="sequences")
+
+class Creator(Base):
+    """Manually added creators (Add New Creator form). Stored separately from Levanta/leads."""
+    __tablename__ = "creators"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, index=True)
+    email = Column(String, index=True)
+    role = Column(String, nullable=True)
+    platform = Column(String, default="direct")
+    platform_name = Column(String, nullable=True)
+    stage = Column(String, default="Cold")
+    location = Column(String, nullable=True)
+    timezone = Column(String, nullable=True)
+    notes = Column(String, nullable=True)
+    social_url = Column(String, nullable=True)
+    phone = Column(String, nullable=True)
+    score = Column(Integer, default=50)
+    avg_likes = Column(Integer, default=0)
+    brand_safe = Column(Boolean, default=True)
+    response_time = Column(String, nullable=True)
+    engagement = Column(String, default="Med")
+    user_id = Column(Integer, ForeignKey("users.id"))
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    user = relationship("User", back_populates="creators")
+
+class Lead(Base):
+    __tablename__ = "leads"
+
+    id = Column(Integer, primary_key=True, index=True)
+    sequence_id = Column(Integer, index=True)
+    name = Column(String)
+    email = Column(String)
+    platform = Column(String)
+    stage = Column(String, default="Cold")
+    last_activity = Column(String, default="Just added")
+    avatar = Column(String, nullable=True)
+    next_step_at = Column(DateTime(timezone=True), nullable=True) # When the next step email is scheduled for
+    current_step_index = Column(Integer, default=0) # Index of the last completed step (0-based)
+    score = Column(Integer, default=50)
+    avg_likes = Column(Integer, default=0)
+    brand_safe = Column(Boolean, default=True)
+    response_time = Column(String, nullable=True)
+    engagement = Column(String, default="Med")
+    timezone = Column(String, nullable=True)
+    user_id = Column(Integer, ForeignKey("users.id"))
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    user = relationship("User", back_populates="leads")
+
+class EmailLog(Base):
+    __tablename__ = "email_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    sequence_id = Column(Integer, index=True)
+    recipient_email = Column(String)
+    recipient_name = Column(String)
+    subject = Column(String)
+    body = Column(String)
+    message_id = Column(String, nullable=True, index=True)
+    status = Column(String, default="Sent") # Sent, Delivered, Opened, Bounced
+    user_id = Column(Integer, ForeignKey("users.id"))
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    user = relationship("User", back_populates="email_logs")
+
+class ActivityLog(Base):
+    __tablename__ = "activity_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    sequence_id = Column(Integer, index=True)
+    user = Column(String, default="You")
+    action = Column(String)
+    user_id = Column(Integer, ForeignKey("users.id"))
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    user_rel = relationship("User", back_populates="activity_logs")
+
+class Reply(Base):
+    __tablename__ = "replies"
+
+    id = Column(Integer, primary_key=True, index=True)
+    lead_id = Column(Integer, index=True)
+    sender_email = Column(String, index=True)
+    subject = Column(String, nullable=True)
+    body = Column(String)
+    received_at = Column(DateTime(timezone=True), server_default=func.now())
+    is_read = Column(Boolean, default=False)
+    message_id = Column(String, nullable=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"))
+
+    user = relationship("User", back_populates="replies")
+
+class EmailStep(Base):
+    __tablename__ = "email_steps"
+
+    id = Column(Integer, primary_key=True, index=True)
+    sequence_id = Column(Integer, index=True)
+    lead_id = Column(Integer, index=True)
+    step_index = Column(Integer)
+    scheduled_utc = Column(DateTime(timezone=True), index=True)
+    status = Column(String, default="pending") # pending, sent, failed, skipped
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class WorkspaceSetting(Base):
+    """Encrypted external API connectors & workspace configuration (FR-02, NFR-02)."""
+    __tablename__ = "workspace_settings"
+
+    id = Column(Integer, primary_key=True, index=True)
+    updated_by_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    # Encrypted secrets (Fernet ciphertext)
+    youtube_api_key_enc = Column(Text, nullable=True)
+    openai_api_key_enc = Column(Text, nullable=True)
+    resend_api_key_enc = Column(Text, nullable=True)
+    smtp_password_enc = Column(Text, nullable=True)
+    # Non-secret connection config
+    smtp_host = Column(String, nullable=True)
+    smtp_port = Column(Integer, default=587, nullable=True)
+    smtp_user = Column(String, nullable=True)
+    sender_name = Column(String, default="CreatorPulse AI", nullable=True)
+    sender_email = Column(String, nullable=True)
+    # Sandbox Test Mode (UC-02 Alternative Path / NFR-03)
+    sandbox_mode = Column(Boolean, default=True, nullable=False)
+    # Connection status badges ("Active" | "Disconnected" | "Sandbox")
+    youtube_status = Column(String, default="Disconnected", nullable=False)
+    openai_status = Column(String, default="Disconnected", nullable=False)
+    email_status = Column(String, default="Sandbox", nullable=False)
+    last_tested_at = Column(DateTime(timezone=True), nullable=True)
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class AuditLog(Base):
+    """Immutable audit trail for auth, API config, CSV imports, and outreach dispatch (NFR-07)."""
+    __tablename__ = "audit_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
+    user_email = Column(String, nullable=True, index=True)
+    action = Column(String, nullable=False, index=True)  # e.g. AUTH_LOGIN_SUCCESS, AUTH_LOGIN_FAILED, API_CONFIG_UPDATED, CSV_IMPORTED, EMAIL_DISPATCHED
+    resource = Column(String, nullable=True)
+    status = Column(String, default="success", nullable=False, index=True)  # success | failure
+    details = Column(JSON, nullable=True)
+    ip_address = Column(String, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), index=True)
+

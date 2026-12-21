@@ -1,0 +1,784 @@
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+
+function getAuthHeaders(contentType: string = 'application/json') {
+    const token = typeof window !== 'undefined' ? localStorage.getItem("token") : null;
+    const headers: Record<string, string> = {};
+    if (contentType) {
+        headers['Content-Type'] = contentType;
+    }
+    if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+    }
+    return headers;
+}
+
+export async function fetchSequences() {
+    try {
+        const response = await fetch(`${API_URL}/sequences`, {
+            cache: 'no-store',
+            headers: getAuthHeaders()
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Failed to fetch sequences: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    } catch (error: any) {
+        console.error("API Error (fetchSequences):", error);
+        throw error;
+    }
+}
+
+export async function createSequence(sequenceData: any) {
+    try {
+        const response = await fetch(`${API_URL}/sequences`, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(sequenceData),
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Failed to create sequence: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    } catch (error: any) {
+        console.error("API Error (createSequence):", error);
+        throw error;
+    }
+}
+
+export async function generateSequence(requestData: any) {
+    try {
+        const response = await fetch(`${API_URL}/outreach/start`, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(requestData),
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Failed to generate sequence: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    } catch (error: any) {
+        console.error("API Error (generateSequence):", error);
+        throw error;
+    }
+}
+export async function updateSequence(sequenceId: number | string, sequenceData: any) {
+    try {
+        const response = await fetch(`${API_URL}/sequences/${sequenceId}`, {
+            method: 'PUT',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(sequenceData),
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Failed to update sequence: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    } catch (error: any) {
+        console.error("API Error (updateSequence):", error);
+        throw error;
+    }
+}
+
+export async function deleteSequence(sequenceId: number | string) {
+    try {
+        const response = await fetch(`${API_URL}/sequences/${sequenceId}`, {
+            method: 'DELETE',
+            headers: getAuthHeaders()
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Failed to delete sequence: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    } catch (error: any) {
+        console.error("API Error (deleteSequence):", error);
+        throw error;
+    }
+}
+
+export async function generateEmail(prompt: string, context: string = "") {
+    try {
+        const response = await fetch(`${API_URL}/generate-email`, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({ prompt, context }),
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Failed to generate email: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    } catch (error: any) {
+        console.error("API Error (generateEmail):", error);
+        throw error;
+    }
+}
+
+export async function addLead(leadData: any) {
+    try {
+        const response = await fetch(`${API_URL}/leads`, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(leadData),
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Failed to add lead: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    } catch (error: any) {
+        console.error("API Error (addLead):", error);
+        throw error;
+    }
+}
+
+export async function fetchLeads() {
+    try {
+        const response = await fetch(`${API_URL}/leads`, {
+            headers: getAuthHeaders()
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Failed to fetch leads: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    } catch (error: any) {
+        console.error("API Error (fetchLeads):", error);
+        throw error;
+    }
+}
+
+export async function fetchSequenceLeads(sequenceId: number | string) {
+    try {
+        const response = await fetch(`${API_URL}/sequences/${sequenceId}/leads`, {
+            headers: getAuthHeaders()
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Failed to fetch leads: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    } catch (error: any) {
+        console.error("API Error (fetchSequenceLeads):", error);
+        throw error;
+    }
+}
+
+export async function deleteLead(leadId: number | string) {
+    try {
+        const response = await fetch(`${API_URL}/leads/${leadId}`, {
+            method: 'DELETE',
+            headers: getAuthHeaders()
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Failed to delete lead: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    } catch (error: any) {
+        console.error("API Error (deleteLead):", error);
+        throw error;
+    }
+}
+
+export async function updateLead(leadId: number | string, data: any) {
+    try {
+        const response = await fetch(`${API_URL}/leads/${leadId}`, {
+            method: 'PUT',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(data),
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Failed to update lead: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    } catch (error: any) {
+        console.error("API Error (updateLead):", error);
+        throw error;
+    }
+}
+
+export async function deleteCreator(creatorId: number | string) {
+    try {
+        const response = await fetch(`${API_URL}/creators/${creatorId}`, {
+            method: 'DELETE',
+            headers: getAuthHeaders()
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Failed to delete creator: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    } catch (error: any) {
+        console.error("API Error (deleteCreator):", error);
+        throw error;
+    }
+}
+
+export async function batchUpdateLeads(data: { lead_ids: number[]; stage: string }) {
+    try {
+        const response = await fetch(`${API_URL}/leads/batch-update`, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(data),
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Failed to batch update leads: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    } catch (error: any) {
+        console.error("API Error (batchUpdateLeads):", error);
+        throw error;
+    }
+}
+
+export async function fetchActivityLogs(sequenceId: number | string) {
+    try {
+        const response = await fetch(`${API_URL}/sequences/${sequenceId}/activities`, {
+            headers: getAuthHeaders()
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Failed to fetch activities: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    } catch (error: any) {
+        console.error("API Error (fetchActivityLogs):", error);
+        throw error;
+    }
+}
+
+export async function fetchEmailLogs(sequenceId: number | string) {
+    try {
+        const response = await fetch(`${API_URL}/sequences/${sequenceId}/emails`, {
+            headers: getAuthHeaders()
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Failed to fetch email logs: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    } catch (error: any) {
+        console.error("API Error (fetchEmailLogs):", error);
+        throw error;
+    }
+}
+
+export interface LevantaCreator {
+    id: string;
+    name: string;
+    email: string;
+    bio: string;
+    partneredBrandIds: string[];
+    platform: string;
+    /** Creator type/role from Levanta (e.g. Publisher, Deal Site, Media Buyer) */
+    type?: string;
+    role?: string;
+    location?: string;
+    phone?: string;
+    status?: string;
+    /** Company or brand name from Levanta */
+    company?: string;
+    /** Marketplace (e.g. amazon.com, amazon.co.uk) */
+    marketplace?: string;
+    // Potential social fields
+    social_url?: string;
+    website?: string;
+    instagram?: string;
+    youtube?: string;
+    tiktok?: string;
+    twitter?: string;
+    linkedin?: string;
+    followers?: number | string;
+
+    // Mapped fields from backend transformation
+    creator_id?: string;
+    creator_name?: string;
+    joined_at?: string;
+    social_profiles?: {
+        platform: string;
+        handle: string;
+        url: string;
+    }[];
+}
+
+export interface LevantaCreatorsResponse {
+    creators: LevantaCreator[];
+    cursor: string | null;
+}
+
+export interface SavedCreator {
+    id: number;
+    name: string;
+    email: string;
+    role: string | null;
+    platform: string;
+    platform_name: string | null;
+    stage: string | null;
+    location: string | null;
+    timezone: string | null;
+    notes: string | null;
+    social_url: string | null;
+    phone: string | null;
+    followers?: number | string;
+    created_at: string;
+}
+
+export async function fetchCreators(): Promise<SavedCreator[]> {
+    try {
+        const response = await fetch(`${API_URL}/creators`, {
+            cache: 'no-store',
+            headers: getAuthHeaders()
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Failed to fetch creators: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    } catch (error: any) {
+        console.error("API Error (fetchCreators):", error);
+        throw error;
+    }
+}
+
+export async function createCreator(data: {
+    name: string;
+    email: string;
+    role?: string;
+    platform?: string;
+    platform_name?: string;
+    stage?: string;
+    location?: string;
+    timezone?: string;
+    notes?: string;
+    social_url?: string;
+    phone?: string;
+}): Promise<SavedCreator> {
+    try {
+        const response = await fetch(`${API_URL}/creators`, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(data),
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Failed to create creator: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    } catch (error: any) {
+        console.error("API Error (createCreator):", error);
+        throw error;
+    }
+}
+
+export async function batchCreateCreators(data: any[]): Promise<SavedCreator[]> {
+    try {
+        const response = await fetch(`${API_URL}/creators/batch`, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(data),
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Failed to batch create creators: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    } catch (error: any) {
+        console.error("API Error (batchCreateCreators):", error);
+        throw error;
+    }
+}
+
+export async function fetchLevantaCreators(params?: {
+    limit?: number;
+    cursor?: string;
+    brand_ids?: string;
+}): Promise<LevantaCreatorsResponse> {
+    try {
+        const search = new URLSearchParams();
+        if (params?.limit != null) search.set("limit", String(params.limit));
+        if (params?.cursor) search.set("cursor", params.cursor);
+        if (params?.brand_ids) search.set("brand_ids", params.brand_ids);
+        const qs = search.toString();
+        const url = `${API_URL}/levanta/creators${qs ? `?${qs}` : ""}`;
+        const response = await fetch(url, {
+            cache: 'no-store',
+            headers: getAuthHeaders()
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Failed to fetch creators: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    } catch (error: any) {
+        console.error("API Error (fetchLevantaCreators):", error);
+        throw error;
+    }
+}
+
+export async function sendTestEmail(emailData: { to: string; subject: string; body: string }) {
+    try {
+        const response = await fetch(`${API_URL}/send-test-email`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(emailData),
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Failed to send test email: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    } catch (error: any) {
+        console.error("API Error (sendTestEmail):", error);
+        throw error;
+    }
+}
+
+export async function checkSpamScore(emailData: { subject: string; body: string }) {
+    try {
+        const response = await fetch(`${API_URL}/check-spam-score`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(emailData),
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Failed to check spam score: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    } catch (error: any) {
+        console.error("API Error (checkSpamScore):", error);
+        throw error;
+    }
+}
+
+export async function fetchAnalytics(timeRange: string = "30d") {
+    try {
+        const response = await fetch(`${API_URL}/analytics?time_range=${timeRange}`, {
+            headers: getAuthHeaders()
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Failed to fetch analytics: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    } catch (error: any) {
+        console.error("API Error (fetchAnalytics):", error);
+        throw error;
+    }
+}
+
+export async function chatWithAgent(message: string, context?: string) {
+    try {
+        const response = await fetch(`${API_URL}/chat`, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({ message, context }),
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Failed to chat with agent: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    } catch (error: any) {
+        console.error("API Error (chatWithAgent):", error);
+        throw error;
+    }
+}
+
+// --- Conversation / Replies ---
+
+export interface ConversationItem {
+    id: string;
+    lead_id?: number;
+    sender_email: string; // From User or Creator
+    recipient_email: string;
+    subject?: string;
+    body: string;
+    timestamp: string; // ISO Date
+    direction: "inbound" | "outbound"; // inbound = From Creator, outbound = From User
+    is_read: boolean;
+}
+
+// Keeping Reply for backward compatibility if needed, but fetchReplies now returns ConversationItem[]
+export interface Reply {
+    id: number;
+    lead_id?: number;
+    sender_email: string;
+    subject?: string;
+    body: string;
+    received_at: string;
+    is_read: boolean;
+}
+
+export interface ReplyCreate {
+    sender_email: string;
+    subject?: string;
+    body: string;
+}
+
+export async function sendSimulatedReply(data: ReplyCreate): Promise<ConversationItem> {
+    const res = await fetch(`${API_URL}/replies`, {
+        method: "POST",
+        headers: getAuthHeaders(),
+        body: JSON.stringify(data),
+    });
+    if (!res.ok) throw new Error("Failed to send reply");
+    // If backend returns ReplySchema, we might need to cast or backend should return ConversationItem.
+    // Assuming backend returns ReplySchema for POST, we can map it locally or update backend.
+    // For now, let's assume backend returns something we can use. 
+    // Actually, simulated reply is "inbound".
+    const reply = await res.json();
+    return {
+        id: `reply_${reply.id}`,
+        lead_id: reply.lead_id,
+        sender_email: reply.sender_email,
+        recipient_email: "you@example.com",
+        subject: reply.subject,
+        body: reply.body,
+        timestamp: reply.received_at,
+        direction: "inbound",
+        is_read: reply.is_read
+    };
+}
+
+export async function fetchReplies(): Promise<ConversationItem[]> {
+    try {
+        console.log(`Fetching conversation from: ${API_URL}/replies`);
+        const res = await fetch(`${API_URL}/replies`, {
+            headers: getAuthHeaders()
+        });
+        if (!res.ok) {
+            console.error(`Status: ${res.status}`);
+            throw new Error(`Failed to fetch replies: ${res.status}`);
+        }
+        return res.json();
+    } catch (error) {
+        console.error("FetchReplies Error:", error);
+        return [];
+    }
+}
+
+export interface SuggestionResponse {
+    suggestion: string;
+    confidence: number;
+}
+
+export async function fetchSuggestion(leadId: string | number): Promise<SuggestionResponse> {
+    const res = await fetch(`${API_URL}/leads/${leadId}/suggestion`, {
+        headers: getAuthHeaders()
+    });
+    if (!res.ok) throw new Error("Failed to fetch suggestion");
+    return res.json();
+}
+
+export async function sendReply(leadId: number | string, body: string, subject?: string, status: string = "Contacted") {
+    try {
+        const response = await fetch(`${API_URL}/leads/${leadId}/reply`, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({ body, subject, status }),
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || "Failed to send reply");
+        }
+        return response.json();
+    } catch (e: any) {
+        console.error("API Error (sendReply):", e);
+        throw e;
+    }
+}
+
+export async function login(data: any) {
+    const formData = new FormData();
+    formData.append('username', data.email);
+    formData.append('password', data.password);
+
+    try {
+        const response = await fetch(`${API_URL}/token`, {
+            method: 'POST',
+            body: formData,
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Failed to login: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    } catch (error: any) {
+        console.error("API Error (login):", error);
+        throw error;
+    }
+}
+
+export async function register(data: any) {
+    try {
+        const response = await fetch(`${API_URL}/register`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data),
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Failed to register: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    } catch (error: any) {
+        console.error("API Error (register):", error);
+        throw error;
+    }
+}
+
+export async function sendOtp(email: string) {
+    try {
+        const response = await fetch(`${API_URL}/auth/send-otp?email=${encodeURIComponent(email)}`, {
+            method: 'POST',
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Failed to send OTP: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    } catch (error: any) {
+        console.error("API Error (sendOtp):", error);
+        // Don't throw for simulation purposes if backend fails (e.g. no SMTP)
+        // throw error; 
+        return { message: "OTP Simulated (Check console)" };
+    }
+}
+
+export async function verifyOtp(email: string, code: string) {
+    try {
+        const response = await fetch(`${API_URL}/auth/verify-otp?email=${encodeURIComponent(email)}&code=${encodeURIComponent(code)}`, {
+            method: 'POST',
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Failed to verify OTP: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    } catch (error: any) {
+        console.error("API Error (verifyOtp):", error);
+        throw error;
+    }
+}
+
+export async function analyzeBrand(urls: string[]) {
+    try {
+        const response = await fetch(`${API_URL}/onboarding/analyze`, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({ urls, analyze_depth: "standard" }),
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Failed to analyze brand: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    } catch (error: any) {
+        console.error("API Error (analyzeBrand):", error);
+        throw error;
+    }
+}
+
+export async function fetchUser() {
+    try {
+        const response = await fetch(`${API_URL}/users/me`, {
+            headers: getAuthHeaders()
+        });
+        if (!response.ok) {
+            throw new Error(`Failed to fetch user: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    } catch (error: any) {
+        console.error("API Error (fetchUser):", error);
+        throw error;
+    }
+}
+
+export async function createBrand(brandData: any) {
+    try {
+        const response = await fetch(`${API_URL}/brands`, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(brandData),
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Failed to create brand: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    } catch (error: any) {
+        console.error("API Error (createBrand):", error);
+        throw error;
+    }
+}
+
+// --- FR-02: Admin Integrations & Workspace Settings ---
+export async function fetchWorkspaceIntegrations() {
+    const response = await fetch(`${API_URL}/admin/settings/integrations`, {
+        cache: 'no-store',
+        headers: getAuthHeaders(),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Failed to load integrations: ${response.status}`);
+    }
+    return response.json();
+}
+
+export async function updateWorkspaceIntegrations(payload: Record<string, any>) {
+    const response = await fetch(`${API_URL}/admin/settings/integrations`, {
+        method: 'PUT',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Failed to save integrations: ${response.status}`);
+    }
+    return response.json();
+}
+
+export async function testAndSaveIntegrations(payload?: Record<string, any>) {
+    const response = await fetch(`${API_URL}/admin/settings/test-connection`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: payload ? JSON.stringify(payload) : undefined,
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Connection test failed: ${response.status}`);
+    }
+    return response.json();
+}
+
+// --- NFR-07: Immutable Audit Logs (Admin) ---
+export async function fetchAuditLogs(params?: { action?: string; status?: string; limit?: number }) {
+    const qs = new URLSearchParams();
+    if (params?.action) qs.set("action", params.action);
+    if (params?.status) qs.set("status", params.status);
+    if (params?.limit) qs.set("limit", String(params.limit));
+    const queryStr = qs.toString() ? `?${qs.toString()}` : "";
+
+    const response = await fetch(`${API_URL}/admin/audit-logs${queryStr}`, {
+        cache: 'no-store',
+        headers: getAuthHeaders(),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Failed to fetch audit logs: ${response.status}`);
+    }
+    return response.json();
+}

@@ -1,0 +1,77 @@
+import { z } from "zod";
+
+/** FR-01: User & RBAC Role Schema */
+export const UserRoleSchema = z.enum(["admin", "campaign_manager"]);
+export type UserRole = z.infer<typeof UserRoleSchema>;
+
+export const UserOutSchema = z.object({
+  id: z.number(),
+  email: z.string().email(),
+  full_name: z.string(),
+  role: z.string().default("campaign_manager"),
+  is_active: z.boolean(),
+  created_at: z.string(),
+  brand: z.any().nullable().optional(),
+});
+export type UserOut = z.infer<typeof UserOutSchema>;
+
+/** FR-02: Admin API Connectors & Workspace Settings Schema */
+export const WorkspaceSettingsUpdateSchema = z.object({
+  youtube_api_key: z.string().optional(),
+  openai_api_key: z.string().optional(),
+  resend_api_key: z.string().optional(),
+  smtp_host: z.string().optional(),
+  smtp_port: z.coerce.number().int().min(1).max(65535).optional(),
+  smtp_user: z.string().optional(),
+  smtp_password: z.string().optional(),
+  sender_name: z.string().optional(),
+  sender_email: z.string().email("Enter a valid sender email").or(z.literal("")).optional(),
+  sandbox_mode: z.boolean().optional(),
+});
+export type WorkspaceSettingsUpdate = z.infer<typeof WorkspaceSettingsUpdateSchema>;
+
+export const WorkspaceSettingsOutSchema = z.object({
+  youtube_api_key_masked: z.string().nullable().optional(),
+  openai_api_key_masked: z.string().nullable().optional(),
+  resend_api_key_masked: z.string().nullable().optional(),
+  smtp_password_set: z.boolean().default(false),
+  smtp_host: z.string().nullable().optional(),
+  smtp_port: z.number().nullable().optional(),
+  smtp_user: z.string().nullable().optional(),
+  sender_name: z.string().nullable().optional(),
+  sender_email: z.string().nullable().optional(),
+  sandbox_mode: z.boolean().default(true),
+  youtube_status: z.string().default("Disconnected"),
+  openai_status: z.string().default("Disconnected"),
+  email_status: z.string().default("Sandbox"),
+  last_tested_at: z.string().nullable().optional(),
+  updated_at: z.string().nullable().optional(),
+});
+export type WorkspaceSettingsOut = z.infer<typeof WorkspaceSettingsOutSchema>;
+
+export const ConnectorTestDetailSchema = z.object({
+  status: z.string(),
+  message: z.string(),
+});
+
+export const ConnectionTestResponseSchema = z.object({
+  youtube: ConnectorTestDetailSchema,
+  openai: ConnectorTestDetailSchema,
+  email: ConnectorTestDetailSchema,
+  settings: WorkspaceSettingsOutSchema,
+});
+export type ConnectionTestResponse = z.infer<typeof ConnectionTestResponseSchema>;
+
+/** NFR-07: Immutable Audit Log Schema */
+export const AuditLogOutSchema = z.object({
+  id: z.number(),
+  user_id: z.number().nullable().optional(),
+  user_email: z.string().nullable().optional(),
+  action: z.string(),
+  resource: z.string().nullable().optional(),
+  status: z.string(),
+  details: z.any().nullable().optional(),
+  ip_address: z.string().nullable().optional(),
+  created_at: z.string(),
+});
+export type AuditLogOut = z.infer<typeof AuditLogOutSchema>;
