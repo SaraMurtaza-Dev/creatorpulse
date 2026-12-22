@@ -265,11 +265,11 @@ export default function InboxClientPage() {
             {/* New Header Section */}
             <div className="flex items-center justify-between shrink-0 px-1">
                 <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 bg-[#3B6648] rounded-xl flex items-center justify-center shadow-sm">
+                    <div className="w-10 h-10 bg-[#1E37CC] rounded-xl flex items-center justify-center shadow-sm">
                         <MessageSquare className="w-5 h-5 text-white" />
                     </div>
                     <div>
-                        <h1 className="text-xl font-extrabold text-[#0F172A] leading-tight tracking-tight">Recruitment Inbox</h1>
+                        <h1 className="text-xl font-extrabold text-[#0C132E] leading-tight tracking-tight">Recruitment Inbox</h1>
                         <p className="text-[10px] font-bold text-[#475569] tracking-[0.15em] uppercase mt-0.5">Partner Conversation Hub</p>
                     </div>
                 </div>
@@ -536,7 +536,7 @@ export default function InboxClientPage() {
                                                                 "p-3.5 shadow-sm text-sm leading-relaxed whitespace-pre-wrap text-foreground relative group transition-all",
                                                                 isCreator
                                                                     ? "bg-white dark:bg-zinc-800 border border-gray-100 dark:border-zinc-700 text-gray-800 dark:text-zinc-100 rounded-2xl rounded-tl-none shadow-sm"
-                                                                    : "bg-[#3B6648] text-white rounded-2xl rounded-tr-none shadow-md shadow-[#3B6648]/10"
+                                                                    : "bg-[#1E37CC] text-white rounded-2xl rounded-tr-none shadow-md shadow-[#1E37CC]/10"
                                                             )}>
                                                                 {(() => {
                                                                     let text = msg.body || "";
@@ -563,7 +563,7 @@ export default function InboxClientPage() {
                                                         {/* User Avatar (Right) */}
                                                         {!isCreator && (
                                                             <Avatar className={cn("w-8 h-8 shrink-0 mt-1 border-2 border-white shadow-sm ring-1 ring-gray-100", !showAvatar && "invisible")}>
-                                                                <AvatarFallback className="bg-[#3B6648] text-white text-[10px] font-bold">ME</AvatarFallback>
+                                                                <AvatarFallback className="bg-[#1E37CC] text-white text-[10px] font-bold">ME</AvatarFallback>
                                                             </Avatar>
                                                         )}
                                                     </div>
@@ -591,7 +591,7 @@ export default function InboxClientPage() {
                                             />
                                             <Button
                                                 size="icon"
-                                                className="absolute right-1 top-1 h-8 w-8 bg-[#3B6648] hover:bg-[#2F523A] text-white rounded-md"
+                                                className="absolute right-1 top-1 h-8 w-8 bg-[#1E37CC] hover:bg-[#162AA3] text-white rounded-md"
                                                 onClick={() => handleSendReply(replyText)}
                                             >
                                                 <Send className="w-3.5 h-3.5" />
@@ -610,9 +610,9 @@ export default function InboxClientPage() {
                             <div className="w-[320px] bg-gray-50/50 dark:bg-zinc-900/50 border-l border-border h-full overflow-y-auto shrink-0">
                                 <div className="p-3 space-y-3">
                                     {/* AI Suggestion Card */}
-                                    <Card className="border shadow-none bg-[#F6F5F0] dark:bg-zinc-900 overflow-hidden rounded-xl shrink-0">
+                                    <Card className="border shadow-none bg-[#F3F0E6] dark:bg-zinc-900 overflow-hidden rounded-xl shrink-0">
                                         <div className="p-3 pb-2">
-                                            <div className="flex items-center gap-1.5 text-[#3B6648] font-bold text-[10px] uppercase tracking-wider mb-2">
+                                            <div className="flex items-center gap-1.5 text-[#1E37CC] font-bold text-[10px] uppercase tracking-wider mb-2">
                                                 <Sparkles className="w-3 h-3" />
                                                 AI Suggestion
                                             </div>
@@ -623,7 +623,7 @@ export default function InboxClientPage() {
                                             </div>
                                         </div>
                                         <div className="px-3 pb-3 flex items-center justify-end gap-2">
-                                            <Badge variant="outline" className="text-[9px] text-[#3B6648] bg-[#3B6648]/10 border-[#3B6648]/20 h-5 px-2 rounded-full">
+                                            <Badge variant="outline" className="text-[9px] text-[#1E37CC] bg-[#1E37CC]/10 border-[#1E37CC]/20 h-5 px-2 rounded-full">
                                                 Optimized
                                             </Badge>
                                         </div>
@@ -632,7 +632,7 @@ export default function InboxClientPage() {
                                     {/* Action Buttons */}
                                     <div className="space-y-2 shrink-0">
                                         <Button
-                                            className="w-full bg-[#3B6648] hover:bg-[#2F523A] text-white shadow-md shadow-[#3B6648]/20 h-9 rounded-lg text-[10px] font-bold uppercase tracking-wide"
+                                            className="w-full bg-[#1E37CC] hover:bg-[#162AA3] text-white shadow-md shadow-[#1E37CC]/20 h-9 rounded-lg text-[10px] font-bold uppercase tracking-wide"
                                             onClick={() => handleSendReply(aiSuggestion || "", "Contacted")}
                                             disabled={!aiSuggestion}
                                         >

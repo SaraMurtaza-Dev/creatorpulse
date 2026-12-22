@@ -117,19 +117,19 @@ export function AiEngineDark() {
     <section
       ref={sectionRef}
       id="workflow"
-      className="relative overflow-hidden bg-[#171514] text-white py-24 sm:py-32"
+      className="relative overflow-hidden bg-[#0C132E] text-white py-24 sm:py-32"
     >
       {/* Subtle Warm Blush Radial Light */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-[380px] w-[780px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(209,154,154,0.18)_0%,transparent_70%)] blur-3xl"
+        className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-[380px] w-[780px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(30,55,204,0.18)_0%,transparent_70%)] blur-3xl"
       />
 
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         {/* Centered Header */}
         <div className="wf-reveal mx-auto max-w-2xl text-center space-y-4">
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.05] px-3.5 py-1 text-xs font-medium text-[#E6B8B8]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#D19A9A]" />
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.05] px-3.5 py-1 text-xs font-medium text-[#93A8FF]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#1E37CC]" />
             Workflow
           </span>
           <h2 className="text-3xl sm:text-5xl font-medium tracking-[-0.038em] leading-[1.06] text-white">
@@ -149,7 +149,7 @@ export function AiEngineDark() {
           >
             <div
               ref={progressRef}
-              className="h-full bg-gradient-to-r from-[#D19A9A] to-[#E6B8B8] rounded-full"
+              className="h-full bg-gradient-to-r from-[#1E37CC] to-[#93A8FF] rounded-full"
               style={{ width: "0%" }}
             />
           </div>
@@ -167,7 +167,7 @@ export function AiEngineDark() {
                   className={cn(
                     "group relative flex flex-col items-center text-center rounded-2xl p-4 transition-all duration-200 cursor-pointer border",
                     isActive
-                      ? "bg-white/[0.08] border-[#D19A9A]/50 shadow-[0_12px_32px_-12px_rgba(209,154,154,0.3)]"
+                      ? "bg-white/[0.08] border-[#1E37CC]/50 shadow-[0_12px_32px_-12px_rgba(30,55,204,0.3)]"
                       : "bg-white/[0.02] border-white/8 hover:bg-white/[0.05]"
                   )}
                 >
@@ -175,10 +175,10 @@ export function AiEngineDark() {
                     className={cn(
                       "flex h-11 w-11 items-center justify-center rounded-full border transition-all",
                       isActive
-                        ? "bg-[#D19A9A] border-[#E6B8B8] text-stone-950 scale-105"
+                        ? "bg-[#1E37CC] border-[#93A8FF] text-white scale-105"
                         : isCompleted
-                        ? "bg-white/15 border-white/20 text-[#E6B8B8]"
-                        : "bg-[#1F1C1B] border-white/10 text-stone-400 group-hover:text-white"
+                        ? "bg-white/15 border-white/20 text-[#93A8FF]"
+                        : "bg-[#131D42] border-white/10 text-stone-400 group-hover:text-white"
                     )}
                   >
                     <Icon className="h-4 w-4" />
@@ -207,7 +207,7 @@ export function AiEngineDark() {
         >
           {/* Left Narrative */}
           <div className="lg:col-span-7 space-y-5">
-            <div className="flex items-center gap-2.5 text-xs font-mono text-[#E6B8B8]">
+            <div className="flex items-center gap-2.5 text-xs font-mono text-[#93A8FF]">
               <span>STAGE {current.num}</span>
               <span className="h-px w-6 bg-white/20" />
               <span className="uppercase tracking-wider">{current.label}</span>
@@ -234,9 +234,9 @@ export function AiEngineDark() {
           </div>
 
           {/* Right Metric & Next Action */}
-          <div className="lg:col-span-5 flex flex-col justify-between gap-6 rounded-2xl border border-white/10 bg-[#1F1C1B] p-6 sm:p-7">
+          <div className="lg:col-span-5 flex flex-col justify-between gap-6 rounded-2xl border border-white/10 bg-[#131D42] p-6 sm:p-7">
             <div className="space-y-1.5">
-              <p className="text-4xl sm:text-5xl font-medium tracking-[-0.035em] text-[#E6B8B8]">
+              <p className="text-4xl sm:text-5xl font-medium tracking-[-0.035em] text-[#93A8FF]">
                 {current.metric}
               </p>
               <p className="text-sm text-stone-400">{current.metricLabel}</p>
@@ -247,7 +247,7 @@ export function AiEngineDark() {
                 <button
                   type="button"
                   onClick={() => setActiveIdx((i) => i + 1)}
-                  className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-stone-950 transition-all hover:bg-stone-200 cursor-pointer"
+                  className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#0C132E] transition-all hover:bg-stone-200 cursor-pointer"
                 >
                   Next: {WORKFLOW_STAGES[activeIdx + 1].label}
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -255,7 +255,7 @@ export function AiEngineDark() {
               ) : (
                 <Link
                   href="/signup"
-                  className="inline-flex items-center gap-2 rounded-full bg-[#D19A9A] px-5 py-2.5 text-xs font-semibold text-stone-950 transition-all hover:bg-[#e0aaaa]"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#1E37CC] px-5 py-2.5 text-xs font-semibold text-white transition-all hover:bg-[#2B46E0]"
                 >
                   Start Free Workspace
                   <ArrowUpRight className="h-3.5 w-3.5" />

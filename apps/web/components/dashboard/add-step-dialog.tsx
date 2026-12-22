@@ -148,7 +148,7 @@ export function AddStepDialog({ open, onOpenChange }: AddStepDialogProps) {
 
                 <div className="flex-1 overflow-y-auto flex flex-col">
                     {view === "list" ? (
-                        <div className="flex flex-col h-full bg-[#FDFDFD]">
+                        <div className="flex flex-col h-full bg-[#FFFFFF]">
                             {/* Learning Banner */}
                             <div className="px-6 py-4 bg-primary/5 border-b border-primary/10 flex items-center justify-between group cursor-pointer hover:bg-primary/10 transition-colors">
                                 <div className="flex items-center gap-3">

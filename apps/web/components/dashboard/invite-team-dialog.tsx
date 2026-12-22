@@ -108,7 +108,7 @@ export function InviteTeamDialog({ open, onOpenChange }: InviteTeamDialogProps) 
                             </div>
                         </div>
 
-                        <Button className="w-full h-12 rounded-2xl bg-[#3B6648] hover:bg-[#2F523A] text-white font-black text-xs uppercase tracking-widest shadow-lg shadow-[#3B6648]/20 transition-all active:scale-[0.98]">
+                        <Button className="w-full h-12 rounded-2xl bg-[#1E37CC] hover:bg-[#162AA3] text-white font-black text-xs uppercase tracking-widest shadow-lg shadow-[#1E37CC]/20 transition-all active:scale-[0.98]">
                             Send Invitations
                         </Button>
                     </div>

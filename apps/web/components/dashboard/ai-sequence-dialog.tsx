@@ -293,7 +293,7 @@ export function AiSequenceDialog({ open, onOpenChange, onGenerate, initialInflue
                 </div>
 
                 {/* Right Panel */}
-                <div className="flex-1 flex flex-col bg-[#FDFDFD] h-full relative overflow-hidden">
+                <div className="flex-1 flex flex-col bg-[#FFFFFF] h-full relative overflow-hidden">
                     <div className="flex-1 overflow-y-auto p-6 pb-28">
                         {step === "input" ? (
                             <div className="p-2">
@@ -487,7 +487,7 @@ export function AiSequenceDialog({ open, onOpenChange, onGenerate, initialInflue
                                 </Button>
                                 <Button
                                     onClick={handleSaveSequence}
-                                    className="bg-[#427A5B] hover:bg-[#345D4D] text-white h-10 px-8 rounded-xl text-xs font-black shadow-xl shadow-emerald-900/10 transition-all hover:scale-[1.02] active:scale-95 border-none"
+                                    className="bg-[#1E37CC] hover:bg-[#162AA3] text-white h-10 px-8 rounded-xl text-xs font-black shadow-xl shadow-[#1E37CC]/20 transition-all hover:scale-[1.02] active:scale-95 border-none"
                                 >
                                     Save campaign
                                 </Button>

@@ -604,7 +604,7 @@ export function SequenceDetails({
 
           </div>
 
-          <div className="flex-1 overflow-y-auto bg-[#FDFDFD] min-h-0">
+          <div className="flex-1 overflow-y-auto bg-[#FFFFFF] min-h-0">
             {/* EDITOR TAB */}
             <TabsContent value="editor" className="mt-0 outline-none">
               <div className="flex flex-col h-full ring-offset-background focus-visible:outline-none">

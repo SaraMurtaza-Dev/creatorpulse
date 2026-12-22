@@ -50,8 +50,8 @@ const INTEGRATIONS = [
     name: "Safe Test Mode",
     tag: "Built-In",
     desc: "Practice your full campaign and reply flow safely without sending real emails.",
-    iconStyle: "bg-[#F7ECEC] text-[#9E5E5E] border-[#E8D2D2]",
-    dot: "bg-[#C88484]",
+    iconStyle: "bg-[#E8ECFA] text-[#1E37CC] border-[#C7D2F8]",
+    dot: "bg-[#1E37CC]",
   },
   {
     icon: Download,
@@ -96,18 +96,18 @@ export function IntegrationsSection() {
         {/* Centered Hub Emblem + Stem */}
         <div className="mx-auto max-w-2xl text-center space-y-4">
           <div className="inline-flex flex-col items-center">
-            <div className="h-12 w-12 rounded-2xl shadow-md ring-4 ring-[#FAF9F7]">
+            <div className="h-12 w-12 rounded-2xl shadow-md ring-4 ring-[#F3F0E6]">
               <Logo />
             </div>
             <div aria-hidden="true" className="h-5 w-px bg-stone-200 mt-2" />
           </div>
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-stone-200 bg-[#FAF9F7] px-3.5 py-1 text-xs font-medium text-stone-700">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#C88484]" />
+            <span className="inline-flex items-center gap-2 rounded-full border border-stone-200 bg-[#F3F0E6] px-3.5 py-1 text-xs font-medium text-stone-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#1E37CC]" />
               Integrations
             </span>
           </div>
-          <h2 className="text-3xl sm:text-5xl font-medium tracking-[-0.038em] leading-[1.06] text-stone-950">
+          <h2 className="text-3xl sm:text-5xl font-medium tracking-[-0.038em] leading-[1.06] text-[#0C132E]">
             Connects cleanly with the tools you already use.
           </h2>
           <p className="text-sm sm:text-base text-stone-600">
@@ -123,7 +123,7 @@ export function IntegrationsSection() {
               return (
                 <div
                   key={item.name}
-                  className={`integration-cell group p-7 sm:p-8 space-y-4 transition-colors hover:bg-[#FAF9F7] border-stone-200/80 ${
+                  className={`integration-cell group p-7 sm:p-8 space-y-4 transition-colors hover:bg-[#F3F0E6] border-stone-200/80 ${
                     idx < 3 ? "lg:border-b" : ""
                   } ${idx % 3 !== 2 ? "lg:border-r" : ""} ${
                     idx % 2 === 0 ? "sm:border-r lg:border-r" : ""
@@ -135,14 +135,14 @@ export function IntegrationsSection() {
                     >
                       <Icon className="h-5 w-5" />
                     </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF9F7] border border-stone-200/80 px-3 py-1 text-[11px] font-medium text-stone-600">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F3F0E6] border border-stone-200/80 px-3 py-1 text-[11px] font-medium text-stone-600">
                       <span className={`h-1.5 w-1.5 rounded-full ${item.dot}`} />
                       {item.tag}
                     </span>
                   </div>
 
                   <div className="space-y-1.5">
-                    <h3 className="text-base font-semibold tracking-[-0.015em] text-stone-950">
+                    <h3 className="text-base font-semibold tracking-[-0.015em] text-[#0C132E]">
                       {item.name}
                     </h3>
                     <p className="text-sm leading-relaxed text-stone-600">{item.desc}</p>

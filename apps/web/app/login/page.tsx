@@ -101,7 +101,7 @@ export default function LoginPage() {
             {/* Visual Side */}
             <div className="hidden lg:flex flex-1 relative bg-primary overflow-hidden items-center justify-center">
                 {/* Background Pattern */}
-                <div className="absolute inset-0" style={{ background: 'linear-gradient(158.98deg, #4A9459 -33.92%, #12182D 200.58%)' }}>
+                <div className="absolute inset-0" style={{ background: 'linear-gradient(158.98deg, #1E37CC -33.92%, #0C132E 200.58%)' }}>
                     <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: `radial-gradient(circle at 2px 2px, white 1px, transparent 0)`, backgroundSize: '32px 32px' }} />
                     <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] border border-white/5 rounded-full" />
                     <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] border border-white/5 rounded-full" />
@@ -116,7 +116,7 @@ export default function LoginPage() {
                             className="text-xl xl:text-3xl font-bold text-white tracking-tight leading-[1.1]"
                         >
                             Welcome back to your <br />
-                            <span className="text-emerald-200 italic">Intelligent Creator</span> <br />
+                            <span className="text-[#93A8FF] italic">Intelligent Creator</span> <br />
                             Recruiting Agent.
                         </motion.h2>
                     </div>
@@ -134,13 +134,13 @@ export default function LoginPage() {
                                 delay: 0.3,
                                 y: { duration: 4, repeat: Infinity, ease: "easeInOut" }
                             }}
-                            className="absolute -top-8 -left-8 z-20 bg-[#0f172a] border border-white/10 rounded-2xl p-3 flex items-center gap-3 shadow-2xl"
+                            className="absolute -top-8 -left-8 z-20 bg-[#0C132E] border border-white/10 rounded-2xl p-3 flex items-center gap-3 shadow-2xl"
                         >
                             <div className="flex -space-x-2">
                                 {[1, 2, 3].map(i => (
-                                    <div key={i} className="w-6 h-6 rounded-full border-2 border-[#0f172a] bg-accent/20" />
+                                    <div key={i} className="w-6 h-6 rounded-full border-2 border-[#0C132E] bg-accent/20" />
                                 ))}
-                                <div className="w-6 h-6 rounded-full border-2 border-[#0f172a] bg-accent flex items-center justify-center text-[10px] font-bold">+3</div>
+                                <div className="w-6 h-6 rounded-full border-2 border-[#0C132E] bg-accent flex items-center justify-center text-[10px] font-bold">+3</div>
                             </div>
                             <div className="flex flex-col">
                                 <span className="text-[10px] font-bold text-primary-foreground/40 uppercase tracking-tighter">Live Team</span>
@@ -175,7 +175,7 @@ export default function LoginPage() {
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
-                            className="bg-emerald-800/80 backdrop-blur-xl border border-white/10 rounded-[32px] p-8 xl:p-10 shadow-2xl relative overflow-hidden"
+                            className="bg-[#0C132E]/75 backdrop-blur-xl border border-white/10 rounded-[32px] p-8 xl:p-10 shadow-2xl relative overflow-hidden"
                             style={{ background: 'linear-gradient(158.98deg, rgba(74, 148, 89, 0.9) -33.92%, rgba(18, 24, 45, 0.9) 200.58%)' }}
                         >
                             <div className="absolute top-0 right-0 p-8 opacity-10">
@@ -184,7 +184,7 @@ export default function LoginPage() {
 
                             <div className="relative z-10">
                                 <h3 className="text-2xl xl:text-3xl font-bold text-white mb-1.5">Live Recruiting Pulse</h3>
-                                <p className="text-xs font-bold text-emerald-300 uppercase tracking-[2px] mb-8">CAMPAIGN: SUMMER-LAUNCH-26</p>
+                                <p className="text-xs font-bold text-[#93A8FF] uppercase tracking-[2px] mb-8">CAMPAIGN: SUMMER-LAUNCH-26</p>
 
                                 <div className="space-y-8">
                                     {/* Progress Row */}
