@@ -782,3 +782,91 @@ export async function fetchAuditLogs(params?: { action?: string; status?: string
     }
     return response.json();
 }
+
+// --- FR-01 / UC-01: Password Reset ---
+export async function requestPasswordReset(email: string): Promise<{
+    message: string;
+    sandbox_mode?: boolean;
+    sandbox_code?: string | null;
+}> {
+    const response = await fetch(`${API_URL}/auth/password-reset/request`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Failed to request password reset: ${response.status}`);
+    }
+    return response.json();
+}
+
+export async function confirmPasswordReset(payload: {
+    email: string;
+    code: string;
+    new_password: string;
+}): Promise<{ message: string }> {
+    const response = await fetch(`${API_URL}/auth/password-reset/confirm`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Failed to reset password: ${response.status}`);
+    }
+    return response.json();
+}
+
+// --- FR-01 / UC-01: System Administrator User & Role Management ---
+export async function fetchAdminUsers(params?: { search?: string; role?: string; is_active?: boolean }) {
+    const qs = new URLSearchParams();
+    if (params?.search) qs.set("search", params.search);
+    if (params?.role) qs.set("role", params.role);
+    if (params?.is_active !== undefined) qs.set("is_active", String(params.is_active));
+    const queryStr = qs.toString() ? `?${qs.toString()}` : "";
+
+    const response = await fetch(`${API_URL}/admin/users${queryStr}`, {
+        cache: 'no-store',
+        headers: getAuthHeaders(),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Failed to fetch users: ${response.status}`);
+    }
+    return response.json();
+}
+
+export async function createAdminUser(payload: {
+    full_name: string;
+    email: string;
+    password: string;
+    role: "admin" | "campaign_manager";
+}) {
+    const response = await fetch(`${API_URL}/admin/users`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Failed to create user: ${response.status}`);
+    }
+    return response.json();
+}
+
+export async function updateAdminUser(
+    userId: number,
+    payload: { full_name?: string; role?: "admin" | "campaign_manager"; is_active?: boolean }
+) {
+    const response = await fetch(`${API_URL}/admin/users/${userId}`, {
+        method: 'PATCH',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Failed to update user: ${response.status}`);
+    }
+    return response.json();
+}

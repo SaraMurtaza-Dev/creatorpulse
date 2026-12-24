@@ -1,5 +1,5 @@
-from pydantic import BaseModel, validator
-from typing import List, Optional, Any, Union
+from pydantic import BaseModel, Field, validator
+from typing import List, Optional, Any, Union, Literal
 from datetime import datetime
 
 class BrandBase(BaseModel):
@@ -52,6 +52,48 @@ class Token(BaseModel):
 class TokenData(BaseModel):
     email: Union[str, None] = None
     role: Union[str, None] = None
+
+
+# --- FR-01: Admin User Management & Password Reset Schemas (UC-01, NFR-02) ---
+class AdminUserCreate(BaseModel):
+    email: str
+    full_name: str = Field(..., min_length=1, max_length=120)
+    password: str = Field(..., min_length=8, max_length=128)
+    role: Literal["admin", "campaign_manager"] = "campaign_manager"
+
+
+class AdminUserUpdate(BaseModel):
+    full_name: Optional[str] = Field(None, min_length=1, max_length=120)
+    role: Optional[Literal["admin", "campaign_manager"]] = None
+    is_active: Optional[bool] = None
+
+
+class AdminUserOut(BaseModel):
+    id: int
+    email: str
+    full_name: str
+    role: str = "campaign_manager"
+    is_active: bool
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class PasswordResetRequest(BaseModel):
+    email: str
+
+
+class PasswordResetRequestResponse(BaseModel):
+    message: str
+    sandbox_mode: bool = False
+    sandbox_code: Optional[str] = None
+
+
+class PasswordResetConfirm(BaseModel):
+    email: str
+    code: str = Field(..., min_length=6, max_length=6)
+    new_password: str = Field(..., min_length=8, max_length=128)
 
 
 # --- Admin Integrations & Settings Schemas (FR-02, NFR-02) ---

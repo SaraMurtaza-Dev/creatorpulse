@@ -6,7 +6,8 @@ from datetime import datetime, timezone
 from typing import Annotated, List, Optional
 
 import httpx
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from sqlalchemy import func, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
@@ -282,3 +283,135 @@ async def list_audit_logs(
     query = query.offset(offset).limit(limit)
     result = await db.execute(query)
     return result.scalars().all()
+
+
+# --- FR-01 / UC-01: System Administrator User & Role Management ---
+@router.get("/users", response_model=List[schemas.AdminUserOut])
+async def list_users(
+    _admin: Annotated[models.User, Depends(auth.require_admin)],
+    search: Optional[str] = Query(None),
+    role: Optional[str] = Query(None),
+    is_active: Optional[bool] = Query(None),
+    db: AsyncSession = Depends(get_db),
+):
+    """List all workspace user accounts for RBAC administration (FR-01 / UC-01)."""
+    query = select(models.User).order_by(models.User.created_at.desc())
+    if search and search.strip():
+        term = f"%{search.strip().lower()}%"
+        query = query.where(
+            or_(
+                func.lower(models.User.email).like(term),
+                func.lower(models.User.full_name).like(term),
+            )
+        )
+    if role and role.strip():
+        query = query.where(models.User.role == role.strip().lower())
+    if is_active is not None:
+        query = query.where(models.User.is_active == is_active)
+
+    result = await db.execute(query)
+    return result.scalars().all()
+
+
+@router.post("/users", response_model=schemas.AdminUserOut, status_code=status.HTTP_201_CREATED)
+async def create_user_by_admin(
+    payload: schemas.AdminUserCreate,
+    request: Request,
+    admin: Annotated[models.User, Depends(auth.require_admin)],
+    db: AsyncSession = Depends(get_db),
+):
+    """Create a Campaign Manager or System Administrator account (FR-01 / UC-01)."""
+    normalized_email = payload.email.strip().lower()
+    existing = await db.execute(
+        select(models.User).where(func.lower(models.User.email) == normalized_email)
+    )
+    if existing.scalars().first():
+        raise HTTPException(status_code=400, detail="A user with this email already exists")
+
+    new_user = models.User(
+        email=normalized_email,
+        full_name=payload.full_name.strip(),
+        hashed_password=auth.get_password_hash(payload.password),
+        role=payload.role,
+        is_active=True,
+    )
+    db.add(new_user)
+    await db.commit()
+    await db.refresh(new_user)
+
+    await record_audit_log(
+        db,
+        action="ADMIN_USER_CREATED",
+        status="success",
+        user=admin,
+        resource=f"users/{new_user.id}",
+        details={"target_email": new_user.email, "role": new_user.role},
+        request=request,
+    )
+    return new_user
+
+
+@router.patch("/users/{user_id}", response_model=schemas.AdminUserOut)
+async def update_user_by_admin(
+    user_id: int,
+    payload: schemas.AdminUserUpdate,
+    request: Request,
+    admin: Annotated[models.User, Depends(auth.require_admin)],
+    db: AsyncSession = Depends(get_db),
+):
+    """Update role, active status, or name for a user account with self-lockout guardrails (FR-01 / UC-01)."""
+    result = await db.execute(select(models.User).where(models.User.id == user_id))
+    target = result.scalars().first()
+    if not target:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    if target.id == admin.id and payload.is_active is False:
+        raise HTTPException(status_code=400, detail="You cannot deactivate your own System Administrator account")
+
+    demoting_admin = (
+        target.role == "admin"
+        and (
+            (payload.role is not None and payload.role != "admin")
+            or payload.is_active is False
+        )
+    )
+    if demoting_admin:
+        active_admins_res = await db.execute(
+            select(func.count(models.User.id)).where(
+                models.User.role == "admin",
+                models.User.is_active == True,  # noqa: E712
+            )
+        )
+        active_admins = active_admins_res.scalar() or 0
+        if active_admins <= 1:
+            raise HTTPException(
+                status_code=400,
+                detail="At least one active System Administrator account is required",
+            )
+
+    changes = {}
+    if payload.full_name is not None and payload.full_name.strip() != target.full_name:
+        target.full_name = payload.full_name.strip()
+        changes["full_name"] = target.full_name
+    if payload.role is not None and payload.role != target.role:
+        changes["role"] = {"from": target.role, "to": payload.role}
+        target.role = payload.role
+    if payload.is_active is not None and payload.is_active != target.is_active:
+        changes["is_active"] = {"from": target.is_active, "to": payload.is_active}
+        target.is_active = payload.is_active
+
+    db.add(target)
+    await db.commit()
+    await db.refresh(target)
+
+    if changes:
+        await record_audit_log(
+            db,
+            action="ADMIN_USER_UPDATED",
+            status="success",
+            user=admin,
+            resource=f"users/{target.id}",
+            details={"target_email": target.email, "changes": changes},
+            request=request,
+        )
+    return target

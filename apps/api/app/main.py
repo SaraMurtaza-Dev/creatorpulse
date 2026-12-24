@@ -125,6 +125,21 @@ async def login_for_access_token(
             detail="Invalid email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    if not user.is_active:
+        await record_audit_log(
+            db,
+            action="AUTH_LOGIN_FAILED",
+            status="failure",
+            user=user,
+            user_email=user.email,
+            resource="auth/token",
+            details={"reason": "Account deactivated"},
+            request=request,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account is deactivated. Please contact your System Administrator.",
+        )
     access_token_expires = timedelta(minutes=auth.ACCESS_TOKEN_EXPIRE_MINUTES)
     user_role = user.role or "campaign_manager"
     access_token = auth.create_access_token(
@@ -184,7 +199,8 @@ async def register(user: schemas.UserCreate, request: Request, db: AsyncSession 
     return db_user
 
 import random
-from .services.email_sender import send_email
+import secrets
+from .services.email_sender import send_email, is_smtp_configured
 
 @app.post("/brands", response_model=schemas.Brand)
 async def create_or_update_brand(
@@ -251,20 +267,173 @@ async def verify_otp(email: str, code: str, db: AsyncSession = Depends(get_db)):
     if user.verification_code_expires_at < datetime.now(timezone.utc):
         raise HTTPException(status_code=400, detail="Verification code expired")
         
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account is deactivated. Please contact your System Administrator.",
+        )
+
     # Clear code after successful verification
     user.verification_code = None
     user.verification_code_expires_at = None
-    user.is_active = True # Ensure user is active
     db.add(user)
     await db.commit()
     
     # Generate token
     access_token_expires = timedelta(minutes=auth.ACCESS_TOKEN_EXPIRE_MINUTES)
+    user_role = user.role or "campaign_manager"
     access_token = auth.create_access_token(
-        data={"sub": user.email}, expires_delta=access_token_expires
+        data={"sub": user.email, "role": user_role}, expires_delta=access_token_expires
     )
     
-    return {"access_token": access_token, "token_type": "bearer", "user": user}
+    return {"access_token": access_token, "token_type": "bearer", "role": user_role, "user": user}
+
+
+@app.post("/auth/password-reset/request", response_model=schemas.PasswordResetRequestResponse)
+async def request_password_reset(
+    payload: schemas.PasswordResetRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+):
+    """Generate a 6-digit password reset code and dispatch via SMTP or Sandbox Mode (FR-01 / UC-01)."""
+    normalized_email = payload.email.strip().lower()
+    result = await db.execute(
+        select(models.User).filter(func.lower(models.User.email) == normalized_email)
+    )
+    user = result.scalars().first()
+
+    settings_res = await db.execute(select(models.WorkspaceSetting).limit(1))
+    ws = settings_res.scalars().first()
+    sandbox_mode = True if ws is None else bool(ws.sandbox_mode)
+
+    if not user or not user.is_active:
+        await record_audit_log(
+            db,
+            action="AUTH_PASSWORD_RESET_REQUESTED",
+            status="failure",
+            user=user,
+            user_email=normalized_email,
+            resource="auth/password-reset/request",
+            details={"reason": "Account not found or deactivated"},
+            request=request,
+        )
+        return schemas.PasswordResetRequestResponse(
+            message="If an active account exists for that email, a 6-digit reset code has been sent.",
+            sandbox_mode=sandbox_mode,
+        )
+
+    code = f"{secrets.randbelow(900000) + 100000}"
+    user.verification_code = code
+    user.verification_code_expires_at = datetime.now(timezone.utc) + timedelta(minutes=15)
+    db.add(user)
+    await db.commit()
+
+    delivered_live = False
+    if not sandbox_mode and is_smtp_configured():
+        subject = "CreatorPulse AI — Password Reset Verification Code"
+        body = (
+            f"Hi {user.full_name or 'there'},\n\n"
+            f"Your CreatorPulse AI password reset code is: {code}\n\n"
+            "This code expires in 15 minutes. If you did not request a reset, you can safely ignore this email."
+        )
+        try:
+            await send_email(user.email, subject, body)
+            delivered_live = True
+        except Exception as exc:
+            print(f"Password reset SMTP dispatch failed: {exc}")
+
+    await record_audit_log(
+        db,
+        action="AUTH_PASSWORD_RESET_REQUESTED",
+        status="success",
+        user=user,
+        resource="auth/password-reset/request",
+        details={"delivery": "smtp" if delivered_live else "sandbox"},
+        request=request,
+    )
+
+    if delivered_live:
+        return schemas.PasswordResetRequestResponse(
+            message="A 6-digit verification code has been sent to your email address.",
+            sandbox_mode=False,
+        )
+
+    return schemas.PasswordResetRequestResponse(
+        message="Sandbox Mode active — use the verification code shown below to complete your password reset.",
+        sandbox_mode=True,
+        sandbox_code=code,
+    )
+
+
+@app.post("/auth/password-reset/confirm")
+async def confirm_password_reset(
+    payload: schemas.PasswordResetConfirm,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+):
+    """Verify reset code and update user password with bcrypt hashing (FR-01 / UC-01, NFR-02)."""
+    normalized_email = payload.email.strip().lower()
+    result = await db.execute(
+        select(models.User).filter(func.lower(models.User.email) == normalized_email)
+    )
+    user = result.scalars().first()
+
+    if not user or not user.is_active:
+        await record_audit_log(
+            db,
+            action="AUTH_PASSWORD_RESET_FAILED",
+            status="failure",
+            user=user,
+            user_email=normalized_email,
+            resource="auth/password-reset/confirm",
+            details={"reason": "Account not found or deactivated"},
+            request=request,
+        )
+        raise HTTPException(status_code=400, detail="Invalid or expired reset code")
+
+    if not user.verification_code or user.verification_code != payload.code.strip():
+        await record_audit_log(
+            db,
+            action="AUTH_PASSWORD_RESET_FAILED",
+            status="failure",
+            user=user,
+            resource="auth/password-reset/confirm",
+            details={"reason": "Invalid verification code"},
+            request=request,
+        )
+        raise HTTPException(status_code=400, detail="Invalid verification code")
+
+    expires_at = user.verification_code_expires_at
+    if expires_at is not None and expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if not expires_at or expires_at < datetime.now(timezone.utc):
+        await record_audit_log(
+            db,
+            action="AUTH_PASSWORD_RESET_FAILED",
+            status="failure",
+            user=user,
+            resource="auth/password-reset/confirm",
+            details={"reason": "Verification code expired"},
+            request=request,
+        )
+        raise HTTPException(status_code=400, detail="Verification code expired. Please request a new one.")
+
+    user.hashed_password = auth.get_password_hash(payload.new_password)
+    user.verification_code = None
+    user.verification_code_expires_at = None
+    db.add(user)
+    await db.commit()
+
+    await record_audit_log(
+        db,
+        action="AUTH_PASSWORD_RESET_SUCCESS",
+        status="success",
+        user=user,
+        resource="auth/password-reset/confirm",
+        details={"method": "email_code"},
+        request=request,
+    )
+    return {"message": "Password updated successfully. You can now sign in with your new credentials."}
 # --------------------------------
 
 @app.get("/levanta/creators")

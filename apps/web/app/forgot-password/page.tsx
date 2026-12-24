@@ -7,13 +7,11 @@ import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-    Loader2,
-    ArrowRight,
-    Lock,
-    Mail
-} from "lucide-react";
+import { Loader2, ArrowRight, Lock, Mail } from "lucide-react";
 import { Logo } from "@/components/dashboard/logo";
+import { requestPasswordReset } from "@/lib/api";
+import { PasswordResetRequestSchema } from "@/lib/schemas";
+import { toast } from "sonner";
 
 export default function ForgotPasswordPage() {
     const router = useRouter();
@@ -22,19 +20,31 @@ export default function ForgotPasswordPage() {
 
     async function onSubmit(event: React.FormEvent) {
         event.preventDefault();
+        const parsed = PasswordResetRequestSchema.safeParse({ email });
+        if (!parsed.success) {
+            toast.error(parsed.error.issues[0]?.message || "Enter a valid email address");
+            return;
+        }
+
         setIsLoading(true);
-        // Simulate API call to send OTP
-        setTimeout(() => {
+        try {
+            const res = await requestPasswordReset(parsed.data.email);
+            toast.success(res.message);
+            const params = new URLSearchParams({ email: parsed.data.email });
+            if (res.sandbox_code) {
+                params.set("sandboxCode", res.sandbox_code);
+            }
+            router.push(`/reset-password?${params.toString()}`);
+        } catch (error: any) {
+            toast.error(error.message || "Unable to send reset code. Please try again.");
+        } finally {
             setIsLoading(false);
-            // Redirect to verify page with reset mode
-            router.push(`/verify?email=${encodeURIComponent(email)}&mode=reset`);
-        }, 1500);
+        }
     }
 
     return (
         <div className="min-h-screen bg-background py-16 md:py-24 flex flex-col items-center justify-center p-6 relative overflow-hidden">
             <div className="max-w-[440px] w-full mx-auto relative z-10 flex flex-col items-center">
-
                 {/* Logo */}
                 <div className="flex justify-center mb-10">
                     <Link href="/" className="inline-flex items-center gap-2.5 group">
@@ -42,7 +52,7 @@ export default function ForgotPasswordPage() {
                             <Logo className="w-full h-full" />
                         </div>
                         <span className="font-bold text-2xl tracking-tight text-foreground">
-                            AI SDR
+                            CreatorPulse AI
                         </span>
                     </Link>
                 </div>
@@ -53,13 +63,13 @@ export default function ForgotPasswordPage() {
                         animate={{ opacity: 1, scale: 1 }}
                         className="text-center"
                     >
-                        <div className="w-16 h-16 bg-primary/5 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                        <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-6">
                             <Lock className="w-8 h-8 text-primary" />
                         </div>
 
                         <h1 className="text-2xl font-bold mb-2">Forgot password?</h1>
                         <p className="text-muted-foreground text-sm mb-8">
-                            Enter your email address and we'll send you a verification code to reset your password.
+                            Enter your account email and we&apos;ll send a 6-digit verification code to reset your password.
                         </p>
 
                         <form onSubmit={onSubmit} className="space-y-4 text-left">
@@ -109,7 +119,7 @@ export default function ForgotPasswordPage() {
             {/* Background Aesthetics */}
             <div className="absolute top-0 left-0 w-full h-full pointer-events-none overflow-hidden">
                 <div className="absolute top-[20%] left-[10%] w-[400px] h-[400px] bg-primary/5 rounded-full blur-[100px]" />
-                <div className="absolute bottom-[20%] right-[10%] w-[350px] h-[350px] bg-accent/5 rounded-full blur-[100px]" />
+                <div className="absolute bottom-[20%] right-[10%] w-[350px] h-[350px] bg-primary/10 rounded-full blur-[100px]" />
             </div>
         </div>
     );

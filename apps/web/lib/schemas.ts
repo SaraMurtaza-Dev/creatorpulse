@@ -15,6 +15,42 @@ export const UserOutSchema = z.object({
 });
 export type UserOut = z.infer<typeof UserOutSchema>;
 
+/** FR-01 / UC-01: Admin User Management & Password Reset Schemas */
+export const AdminUserCreateSchema = z.object({
+  full_name: z.string().trim().min(2, "Full name must be at least 2 characters"),
+  email: z.string().trim().email("Enter a valid email address"),
+  password: z.string().min(8, "Password must be at least 8 characters"),
+  role: UserRoleSchema.default("campaign_manager"),
+});
+export type AdminUserCreate = z.infer<typeof AdminUserCreateSchema>;
+
+export const AdminUserUpdateSchema = z.object({
+  full_name: z.string().trim().min(2).optional(),
+  role: UserRoleSchema.optional(),
+  is_active: z.boolean().optional(),
+});
+export type AdminUserUpdate = z.infer<typeof AdminUserUpdateSchema>;
+
+export const AdminUserOutSchema = z.object({
+  id: z.number(),
+  email: z.string().email(),
+  full_name: z.string(),
+  role: z.string(),
+  is_active: z.boolean(),
+  created_at: z.string(),
+});
+export type AdminUserOut = z.infer<typeof AdminUserOutSchema>;
+
+export const PasswordResetRequestSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address"),
+});
+
+export const PasswordResetConfirmSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address"),
+  code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit verification code"),
+  new_password: z.string().min(8, "Password must be at least 8 characters"),
+});
+
 /** FR-02: Admin API Connectors & Workspace Settings Schema */
 export const WorkspaceSettingsUpdateSchema = z.object({
   youtube_api_key: z.string().optional(),

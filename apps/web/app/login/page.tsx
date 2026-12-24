@@ -83,8 +83,12 @@ export default function LoginPage() {
                 localStorage.setItem("token", data.access_token);
                 // Set cookie for middleware (Session cookie)
                 document.cookie = `token=${data.access_token}; path=/; SameSite=Lax`;
-                // Redirect to dashboard
-                router.push("/dashboard");
+                // Role-specific dashboard redirect (UC-01)
+                if (data.role === "admin") {
+                    router.push("/dashboard/users");
+                } else {
+                    router.push("/dashboard/targeting");
+                }
             } else {
                 toast.error("Login failed. Please check your credentials.");
             }
@@ -176,7 +180,7 @@ export default function LoginPage() {
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
                             className="bg-[#0C132E]/75 backdrop-blur-xl border border-white/10 rounded-[32px] p-8 xl:p-10 shadow-2xl relative overflow-hidden"
-                            style={{ background: 'linear-gradient(158.98deg, rgba(74, 148, 89, 0.9) -33.92%, rgba(18, 24, 45, 0.9) 200.58%)' }}
+                            style={{ background: 'linear-gradient(158.98deg, rgba(30, 55, 204, 0.88) -33.92%, rgba(12, 19, 46, 0.94) 180%)' }}
                         >
                             <div className="absolute top-0 right-0 p-8 opacity-10">
                                 <Rocket className="w-20 h-20 text-white" />

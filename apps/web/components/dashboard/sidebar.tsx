@@ -14,6 +14,7 @@ import {
     Inbox,
     Upload,
     ShieldCheck,
+    Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
@@ -25,6 +26,7 @@ const baseNavItems = [
     { label: "Campaigns", icon: MessageSquare, href: "/dashboard/campaigns", adminOnly: false },
     { label: "Inbox & Triage", icon: Inbox, href: "/dashboard/inbox", adminOnly: false },
     { label: "Analytics", icon: BarChart3, href: "/dashboard/analytics", adminOnly: false },
+    { label: "User Management", icon: Users, href: "/dashboard/users", adminOnly: true },
     { label: "Import CSV", icon: Upload, href: "/dashboard/import", adminOnly: true },
     { label: "Audit Logs", icon: ShieldCheck, href: "/dashboard/audit-logs", adminOnly: true },
     { label: "Settings", icon: Settings, href: "/dashboard/settings", adminOnly: false },
