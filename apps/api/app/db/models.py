@@ -68,15 +68,25 @@ class Sequence(Base):
     user = relationship("User", back_populates="sequences")
 
 class Creator(Base):
-    """Manually added creators (Add New Creator form). Stored separately from Levanta/leads."""
+    """Multi-platform indexed creator directory (FR-03, FR-05, FR-06, FR-07, NFR-01)."""
     __tablename__ = "creators"
 
     id = Column(Integer, primary_key=True, index=True)
+    handle = Column(String, nullable=True, index=True)
     name = Column(String, index=True)
-    email = Column(String, index=True)
+    email = Column(String, nullable=True, index=True)
     role = Column(String, nullable=True)
-    platform = Column(String, default="direct")
+    platform = Column(String, default="youtube", index=True)  # youtube | instagram | tiktok | direct
     platform_name = Column(String, nullable=True)
+    niche = Column(String, nullable=True, index=True)
+    followers = Column(Integer, default=0, index=True)
+    engagement_rate = Column(Float, default=0.0, index=True)
+    country = Column(String, nullable=True, index=True)
+    bio = Column(Text, nullable=True)
+    recent_videos = Column(JSON, default=list)
+    brand_fit_score = Column(Integer, nullable=True, index=True)
+    authenticity_rating = Column(String, nullable=True)
+    source = Column(String, default="csv", nullable=False, index=True)  # csv | youtube_api | web_parser | manual
     stage = Column(String, default="Cold")
     location = Column(String, nullable=True)
     timezone = Column(String, nullable=True)

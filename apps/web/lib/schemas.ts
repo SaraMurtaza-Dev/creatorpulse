@@ -111,3 +111,43 @@ export const AuditLogOutSchema = z.object({
   created_at: z.string(),
 });
 export type AuditLogOut = z.infer<typeof AuditLogOutSchema>;
+
+/** FR-03 / UC-03: Bulk Creator Dataset Import (CSV) Schemas */
+export const CsvPreviewRowSchema = z.object({
+  row_number: z.number(),
+  handle: z.string(),
+  name: z.string(),
+  platform: z.string(),
+  niche: z.string().nullable().optional(),
+  followers: z.number().default(0),
+  engagement_rate: z.number().default(0),
+  country: z.string().nullable().optional(),
+  email: z.string().nullable().optional(),
+  status: z.enum(["valid", "duplicate", "invalid"]),
+  error: z.string().nullable().optional(),
+});
+export type CsvPreviewRow = z.infer<typeof CsvPreviewRowSchema>;
+
+export const CsvImportPreviewResponseSchema = z.object({
+  valid: z.boolean(),
+  filename: z.string(),
+  headers: z.array(z.string()).default([]),
+  missing_columns: z.array(z.string()).default([]),
+  error: z.string().nullable().optional(),
+  total_rows: z.number().default(0),
+  valid_rows: z.number().default(0),
+  duplicate_rows: z.number().default(0),
+  invalid_rows: z.number().default(0),
+  preview_rows: z.array(CsvPreviewRowSchema).default([]),
+});
+export type CsvImportPreviewResponse = z.infer<typeof CsvImportPreviewResponseSchema>;
+
+export const CsvImportConfirmResponseSchema = z.object({
+  filename: z.string(),
+  total_rows: z.number(),
+  inserted: z.number(),
+  skipped_duplicates: z.number(),
+  invalid_rows: z.number(),
+  message: z.string(),
+});
+export type CsvImportConfirmResponse = z.infer<typeof CsvImportConfirmResponseSchema>;

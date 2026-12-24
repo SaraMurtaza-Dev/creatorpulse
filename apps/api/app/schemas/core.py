@@ -96,6 +96,43 @@ class PasswordResetConfirm(BaseModel):
     new_password: str = Field(..., min_length=8, max_length=128)
 
 
+# --- FR-03 / UC-03: Bulk Creator Dataset Import (CSV) Schemas ---
+class CsvPreviewRow(BaseModel):
+    row_number: int
+    handle: str
+    name: str
+    platform: str
+    niche: Optional[str] = None
+    followers: int = 0
+    engagement_rate: float = 0.0
+    country: Optional[str] = None
+    email: Optional[str] = None
+    status: Literal["valid", "duplicate", "invalid"]
+    error: Optional[str] = None
+
+
+class CsvImportPreviewResponse(BaseModel):
+    valid: bool
+    filename: str
+    headers: List[str] = []
+    missing_columns: List[str] = []
+    error: Optional[str] = None
+    total_rows: int = 0
+    valid_rows: int = 0
+    duplicate_rows: int = 0
+    invalid_rows: int = 0
+    preview_rows: List[CsvPreviewRow] = []
+
+
+class CsvImportConfirmResponse(BaseModel):
+    filename: str
+    total_rows: int
+    inserted: int
+    skipped_duplicates: int
+    invalid_rows: int
+    message: str
+
+
 # --- Admin Integrations & Settings Schemas (FR-02, NFR-02) ---
 class WorkspaceSettingsUpdate(BaseModel):
     youtube_api_key: Optional[str] = None

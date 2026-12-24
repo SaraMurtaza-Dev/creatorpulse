@@ -870,3 +870,45 @@ export async function updateAdminUser(
     }
     return response.json();
 }
+
+// --- FR-03 / UC-03: Bulk Creator Dataset Import (CSV) ---
+export async function downloadCreatorCsvTemplate() {
+    const response = await fetch(`${API_URL}/admin/creators/csv-template`, {
+        headers: getAuthHeaders(''),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Failed to download CSV template: ${response.status}`);
+    }
+    return response.text();
+}
+
+export async function previewCreatorCsv(file: File) {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await fetch(`${API_URL}/admin/creators/import/preview`, {
+        method: 'POST',
+        headers: getAuthHeaders(''),
+        body: formData,
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Failed to preview CSV: ${response.status}`);
+    }
+    return response.json();
+}
+
+export async function confirmCreatorCsvImport(file: File) {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await fetch(`${API_URL}/admin/creators/import/confirm`, {
+        method: 'POST',
+        headers: getAuthHeaders(''),
+        body: formData,
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `CSV import failed: ${response.status}`);
+    }
+    return response.json();
+}

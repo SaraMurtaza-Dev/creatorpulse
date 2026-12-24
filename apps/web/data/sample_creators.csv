@@ -1,11 +1,13 @@
-Name,Email,Role,Platform,Location,Social URL,Phone,Notes
-Alex Rivera,alex@gamingpro.com,Pro Gamer,YouTube,Los Angeles,youtube.com/alexgaming,+1-555-0101,Focuses on RPG and Strategy games.
-Sarah Styles,sarah@fashiondaily.com,Stylist,Instagram,London,instagram.com/sarahstyles,+44-20-1234-5678,High fashion and seasonal outfit tips.
-Tech Tom,tom@techtalk.io,Tech Reviewer,TikTok,San Francisco,tiktok.com/@techtom,None,Latest gadget reviews and AI software news.
-Maya Art,contact@mayaart.com,Digital Artist,Instagram,New York,instagram.com/maya_artist,None,NFT and digital illustration process videos.
-Fitness Frank,frank@fitlife.net,Gamer & Fitness,YouTube,Berlin,youtube.com/fitfrank,+49-30-987654,Hybrid channel: Gaming marathons and workout routines.
-Jordan Code,jordan@devlife.dev,Software Engineer,Twitter,Toronto,twitter.com/jordancode,None,Coding tutorials and tech industry insights.
-Gaming Gal,gg@esportsmania.com,Esports Caster,Twitch,Seoul,twitch.tv/gaming_gal,None,Professional esports commentary and live streaming.
-Avery Eco,avery@ecoliving.com,Sustainability,Instagram,Vancouver,instagram.com/averyeco,+1-604-555-0199,Zero waste lifestyle and DIY home decor.
-Pixel Pete,pete@retro.com,Retro Gamer,YouTube,Tokyo,youtube.com/pixelpete,None,Classic arcade games and hardware restoration.
-Luna Beauty,luna@glam.com,Makeup Artist,TikTok,Paris,tiktok.com/@lunabeauty,None,Creative makeup transformations and product testing.
+handle,name,platform,niche,followers,engagement_rate,country,email,bio,social_url
+@techwithamina,Amina Noor,YouTube,Tech & SaaS,145000,6.4,United States,amina@techwithamina.com,Deep-dive SaaS reviews and AI productivity workflows.,https://youtube.com/@techwithamina
+@glowbyzara,Zara Malik,Instagram,Clean Skincare,88000,5.2,United Kingdom,zara@glowbyzara.co.uk,Dermatologist-backed skincare routines and ingredient breakdowns.,https://instagram.com/glowbyzara
+@fitwithomar,Omar Siddiqui,TikTok,Fitness & Wellness,210000,7.8,Canada,omar@fitwithomar.ca,Short-form home workouts and high-protein meal prep.,https://tiktok.com/@fitwithomar
+@devbytes_liam,Liam Chen,YouTube,Software Engineering,320000,4.9,Australia,liam@devbytes.io,Full-stack tutorials and cloud architecture benchmarks.,https://youtube.com/@devbytes_liam
+@minimalist_maya,Maya Lin,Instagram,Home & Lifestyle,64000,4.5,United States,,Sustainable apartment design and slow living tips.,https://instagram.com/minimalist_maya
+@alexgamingpro,Alex Rivera,YouTube,Gaming & Hardware,275000,5.8,United States,alex@gamingpro.com,RPG walkthroughs and custom PC hardware builds.,https://youtube.com/@alexgamingpro
+@sarahstylesuk,Sarah Styles,Instagram,Fashion & Beauty,112000,4.7,United Kingdom,sarah@fashiondaily.com,Seasonal capsule wardrobes and clean beauty picks.,https://instagram.com/sarahstylesuk
+@techtom_ai,Tech Tom,TikTok,AI & Gadgets,195000,8.1,United States,tom@techtalk.io,Daily 60-second AI software and gadget teardowns.,https://tiktok.com/@techtom_ai
+@fitfrank_de,Fitness Frank,YouTube,Fitness & Nutrition,92000,5.1,Germany,frank@fitlife.net,Evidence-based hypertrophy training and supplement reviews.,https://youtube.com/@fitfrank_de
+@averyecoliving,Avery Eco,Instagram,Sustainability,53000,6.2,Canada,avery@ecoliving.com,Zero-waste home essentials and eco-friendly brand reviews.,https://instagram.com/averyecoliving
+@pixelpete_jp,Pixel Pete,YouTube,Retro Gaming,168000,5.5,Japan,pete@retro.com,Classic console restorations and indie game spotlights.,https://youtube.com/@pixelpete_jp
+@lunabeauty_fr,Luna Beauty,TikTok,Clean Skincare,134000,7.3,France,luna@glam.com,Minimalist skincare routines and honest product testing.,https://tiktok.com/@lunabeauty_fr

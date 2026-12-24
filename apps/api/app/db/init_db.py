@@ -11,10 +11,28 @@ async def init_database_schema(engine: AsyncEngine) -> None:
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-        # Idempotent PostgreSQL column additions for pre-existing tables
+        # Idempotent PostgreSQL column & index migrations for pre-existing tables
         if engine.dialect.name == "postgresql":
-            await conn.execute(
-                text(
-                    "ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR NOT NULL DEFAULT 'campaign_manager'"
-                )
-            )
+            migrations = [
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR NOT NULL DEFAULT 'campaign_manager'",
+                "ALTER TABLE creators ADD COLUMN IF NOT EXISTS handle VARCHAR",
+                "ALTER TABLE creators ADD COLUMN IF NOT EXISTS niche VARCHAR",
+                "ALTER TABLE creators ADD COLUMN IF NOT EXISTS followers INTEGER DEFAULT 0",
+                "ALTER TABLE creators ADD COLUMN IF NOT EXISTS engagement_rate DOUBLE PRECISION DEFAULT 0.0",
+                "ALTER TABLE creators ADD COLUMN IF NOT EXISTS country VARCHAR",
+                "ALTER TABLE creators ADD COLUMN IF NOT EXISTS bio TEXT",
+                "ALTER TABLE creators ADD COLUMN IF NOT EXISTS recent_videos JSON DEFAULT '[]'",
+                "ALTER TABLE creators ADD COLUMN IF NOT EXISTS brand_fit_score INTEGER",
+                "ALTER TABLE creators ADD COLUMN IF NOT EXISTS authenticity_rating VARCHAR",
+                "ALTER TABLE creators ADD COLUMN IF NOT EXISTS source VARCHAR NOT NULL DEFAULT 'csv'",
+                "ALTER TABLE creators ALTER COLUMN email DROP NOT NULL",
+                # B-tree indexes for NFR-01 (<1s multi-criteria queries across 2,000+ creator profiles)
+                "CREATE INDEX IF NOT EXISTS idx_creators_platform_handle ON creators (platform, handle)",
+                "CREATE INDEX IF NOT EXISTS idx_creators_niche ON creators (niche)",
+                "CREATE INDEX IF NOT EXISTS idx_creators_followers ON creators (followers)",
+                "CREATE INDEX IF NOT EXISTS idx_creators_engagement_rate ON creators (engagement_rate)",
+                "CREATE INDEX IF NOT EXISTS idx_creators_country ON creators (country)",
+                "CREATE INDEX IF NOT EXISTS idx_creators_brand_fit_score ON creators (brand_fit_score)",
+            ]
+            for ddl in migrations:
+                await conn.execute(text(ddl))

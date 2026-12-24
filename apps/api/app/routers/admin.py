@@ -6,7 +6,8 @@ from datetime import datetime, timezone
 from typing import Annotated, List, Optional
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
+from fastapi.responses import PlainTextResponse
 from sqlalchemy import func, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
@@ -17,6 +18,7 @@ from ..core.audit import record_audit_log
 from ..core.crypto import decrypt_secret, encrypt_secret, mask_secret
 from ..db import models
 from ..db.session import get_db
+from ..services.csv_import import SAMPLE_CSV_TEMPLATE, normalize_handle, parse_and_validate_csv
 
 router = APIRouter(prefix="/admin", tags=["System Administration"])
 
@@ -415,3 +417,127 @@ async def update_user_by_admin(
             request=request,
         )
     return target
+
+
+# --- FR-03 / UC-03: Bulk Creator Dataset Import (CSV) ---
+async def _load_existing_creator_keys(db: AsyncSession):
+    rows = await db.execute(
+        select(models.Creator.platform, models.Creator.handle).where(models.Creator.handle.isnot(None))
+    )
+    keys = set()
+    for plat, handle in rows.all():
+        if plat and handle:
+            keys.add((plat.strip().lower(), normalize_handle(handle)))
+    return keys
+
+
+@router.get("/creators/csv-template")
+async def download_creator_csv_template(
+    _admin: Annotated[models.User, Depends(auth.require_admin)],
+):
+    """Download sample multi-platform CSV template for bulk creator import (UC-03 Alternative Path)."""
+    return PlainTextResponse(
+        content=SAMPLE_CSV_TEMPLATE,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="creatorpulse_creators_template.csv"'},
+    )
+
+
+@router.post("/creators/import/preview", response_model=schemas.CsvImportPreviewResponse)
+async def preview_creator_csv_import(
+    _admin: Annotated[models.User, Depends(auth.require_admin)],
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+):
+    """Parse CSV headers, validate schema, detect duplicates, and preview first 10 rows (UC-03 Action 2)."""
+    filename = file.filename or "upload.csv"
+    if not filename.lower().endswith(".csv"):
+        raise HTTPException(status_code=400, detail="Only .csv files are supported.")
+
+    raw_bytes = await file.read()
+    existing_keys = await _load_existing_creator_keys(db)
+    parsed = parse_and_validate_csv(raw_bytes, existing_keys=existing_keys, filename=filename)
+    return schemas.CsvImportPreviewResponse(
+        valid=parsed["valid"],
+        filename=parsed["filename"],
+        headers=parsed["headers"],
+        missing_columns=parsed["missing_columns"],
+        error=parsed["error"],
+        total_rows=parsed["total_rows"],
+        valid_rows=parsed["valid_rows"],
+        duplicate_rows=parsed["duplicate_rows"],
+        invalid_rows=parsed["invalid_rows"],
+        preview_rows=parsed["preview_rows"],
+    )
+
+
+@router.post("/creators/import/confirm", response_model=schemas.CsvImportConfirmResponse)
+async def confirm_creator_csv_import(
+    request: Request,
+    admin: Annotated[models.User, Depends(auth.require_admin)],
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+):
+    """Validate CSV, skip duplicate handles, batch-insert creators, and write AuditLog (FR-03 / UC-03, NFR-07)."""
+    filename = file.filename or "upload.csv"
+    if not filename.lower().endswith(".csv"):
+        raise HTTPException(status_code=400, detail="Only .csv files are supported.")
+
+    raw_bytes = await file.read()
+    existing_keys = await _load_existing_creator_keys(db)
+    parsed = parse_and_validate_csv(raw_bytes, existing_keys=existing_keys, filename=filename)
+
+    if not parsed["valid"]:
+        await record_audit_log(
+            db,
+            action="CSV_IMPORTED",
+            status="failure",
+            user=admin,
+            resource="creators/import",
+            details={
+                "filename": filename,
+                "missing_columns": parsed["missing_columns"],
+                "error": parsed["error"],
+            },
+            request=request,
+        )
+        raise HTTPException(
+            status_code=400,
+            detail=parsed["error"] or "Malformed CSV schema or missing mandatory columns.",
+        )
+
+    records = parsed["valid_records"]
+    chunk_size = 500
+    for i in range(0, len(records), chunk_size):
+        batch = [models.Creator(**rec, user_id=admin.id) for rec in records[i : i + chunk_size]]
+        db.add_all(batch)
+    await db.commit()
+
+    await record_audit_log(
+        db,
+        action="CSV_IMPORTED",
+        status="success",
+        user=admin,
+        resource="creators/import",
+        details={
+            "filename": filename,
+            "total_rows": parsed["total_rows"],
+            "inserted": len(records),
+            "skipped_duplicates": parsed["duplicate_rows"],
+            "invalid_rows": parsed["invalid_rows"],
+        },
+        request=request,
+    )
+
+    return schemas.CsvImportConfirmResponse(
+        filename=filename,
+        total_rows=parsed["total_rows"],
+        inserted=len(records),
+        skipped_duplicates=parsed["duplicate_rows"],
+        invalid_rows=parsed["invalid_rows"],
+        message=(
+            f"Imported {len(records)} creator(s) into the Discovery Directory"
+            + (f" ({parsed['duplicate_rows']} duplicate handle(s) skipped)" if parsed["duplicate_rows"] else "")
+            + "."
+        ),
+    )
