@@ -259,6 +259,309 @@ class AssignCreatorsResponse(BaseModel):
     message: str
 
 
+# --- FR-06 / UC-06: Live Creator Enrichment (YouTube Data API v3 & Web Parser) ---
+class RecentVideoOut(BaseModel):
+    video_id: Optional[str] = None
+    title: str
+    views: int = 0
+    likes: int = 0
+    published_at: Optional[str] = None
+    url: Optional[str] = None
+
+
+class DiscoveryCreatorDetailOut(DiscoveryCreatorOut):
+    recent_videos: List[RecentVideoOut] = []
+    alignment_pros: List[str] = []
+    risk_flags: List[str] = []
+    brand_fit_summary: Optional[str] = None
+
+
+class YouTubeEnrichRequest(BaseModel):
+    query: str = Field(..., min_length=2, max_length=200)
+    max_results: int = Field(50, ge=1, le=50)
+
+
+class YouTubeEnrichResponse(BaseModel):
+    source: Literal["youtube_api", "cached_fallback"]
+    warning: Optional[str] = None
+    enriched_count: int = 0
+    creators: List[DiscoveryCreatorDetailOut] = []
+
+
+class WebEnrichRequest(BaseModel):
+    url: str = Field(..., min_length=4, max_length=500)
+    niche: Optional[str] = Field(None, max_length=120)
+
+
+class WebEnrichResponse(BaseModel):
+    creator: DiscoveryCreatorDetailOut
+    extracted_links: List[str] = []
+    message: str
+
+
+# --- FR-07 / UC-07: AI Brand-Fit & Estimated Authenticity Scoring (NFR-05, NFR-06) ---
+AuthenticityRating = Literal["High", "Medium", "Low"]
+
+
+class BrandFitLLMOutput(BaseModel):
+    brand_fit_score: int = Field(..., ge=0, le=100)
+    authenticity_rating: AuthenticityRating
+    summary: str = Field(..., min_length=5, max_length=600)
+    alignment_pros: List[str] = Field(default_factory=list, max_length=6)
+    risk_flags: List[str] = Field(default_factory=list, max_length=6)
+
+
+class BrandFitScoreRequest(BaseModel):
+    campaign_id: int
+    creator_id: int
+
+
+class BrandFitBatchRequest(BaseModel):
+    campaign_id: int
+    creator_ids: List[int] = Field(..., min_length=1, max_length=10)
+
+
+class BrandFitScoreOut(BaseModel):
+    campaign_id: int
+    creator_id: int
+    creator_name: str
+    creator_handle: Optional[str] = None
+    brand_fit_score: int
+    authenticity_rating: AuthenticityRating
+    summary: str
+    alignment_pros: List[str] = []
+    risk_flags: List[str] = []
+    evaluation_mode: Literal["llm", "heuristic_fallback"]
+    warning: Optional[str] = None
+
+
+class BrandFitBatchResponse(BaseModel):
+    campaign_id: int
+    scored_count: int
+    failed_count: int
+    results: List[BrandFitScoreOut] = []
+    errors: List[Any] = []
+
+
+# --- FR-08 / UC-08: AI Personalized 3-Step Cold Email Sequence Generation ---
+class GeneratedStepLLM(BaseModel):
+    step_number: Literal[1, 2, 3]
+    subject: str = Field(..., min_length=3, max_length=240)
+    body: str = Field(..., min_length=20, max_length=6000)
+
+
+class ThreeStepSequenceLLMOutput(BaseModel):
+    steps: List[GeneratedStepLLM] = Field(..., min_length=3, max_length=3)
+
+    @validator("steps")
+    def validate_all_three_steps(cls, v: List[GeneratedStepLLM]) -> List[GeneratedStepLLM]:
+        nums = sorted(s.step_number for s in v)
+        if nums != [1, 2, 3]:
+            raise ValueError("Sequence must contain exact step_numbers 1, 2, and 3")
+        return sorted(v, key=lambda s: s.step_number)
+
+
+class OutreachGenerateRequest(BaseModel):
+    campaign_id: int
+    creator_id: int
+    tone: Optional[OutreachTone] = None
+
+
+class OutreachRegenerateStepRequest(BaseModel):
+    campaign_id: int
+    creator_id: int
+    step_number: Literal[1, 2, 3]
+    tone: OutreachTone
+
+
+class OutreachEmailUpdateRequest(BaseModel):
+    subject: str = Field(..., min_length=3, max_length=240)
+    body: str = Field(..., min_length=10, max_length=6000)
+
+
+class OutreachEmailOut(BaseModel):
+    id: int
+    campaign_id: int
+    creator_id: int
+    step_number: int
+    step_label: str
+    delay_days: int
+    tone: str
+    subject: str
+    body: str
+    status: str
+    personalization_source: str
+    unsubscribe_token: str
+    delivery_mode: str = "pending"
+    scheduled_at: Optional[datetime] = None
+    sent_at: Optional[datetime] = None
+    error_message: Optional[str] = None
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+class CreatorOutreachSequenceOut(BaseModel):
+    campaign_id: int
+    campaign_title: str
+    creator_id: int
+    creator_name: str
+    creator_handle: Optional[str] = None
+    creator_email: Optional[str] = None
+    missing_email: bool = False
+    unsubscribed: bool = False
+    crm_stage: str = "Assigned"
+    brand_fit_score: Optional[int] = None
+    personalization_source: Optional[str] = None
+    generation_mode: Optional[Literal["llm", "template_fallback"]] = None
+    warning: Optional[str] = None
+    steps: List[OutreachEmailOut] = []
+
+
+# --- FR-09 / UC-09: HITL Approve & Dispatch, Pause/Resume & 1-Click Unsubscribe (NFR-08) ---
+class OutreachLaunchRequest(BaseModel):
+    campaign_id: int
+    creator_id: int
+
+
+class OutreachLaunchResponse(BaseModel):
+    campaign_id: int
+    creator_id: int
+    delivery_mode: Literal["sandbox", "smtp"]
+    step1_status: str
+    scheduled_followups: int
+    crm_stage: str
+    message: str
+    steps: List[OutreachEmailOut] = []
+
+
+class OutreachPauseRequest(BaseModel):
+    campaign_id: int
+    creator_id: int
+    pause: bool = True
+
+
+class UnsubscribeRequest(BaseModel):
+    token: str = Field(..., min_length=4, max_length=200)
+
+
+class UnsubscribeResponse(BaseModel):
+    unsubscribed: bool
+    creator_name: Optional[str] = None
+    paused_emails: int = 0
+    message: str
+
+
+# --- FR-10 / UC-10: Autonomous Reply Triage & 6-Stage CRM Pipeline Schemas ---
+ReplySentiment = Literal["Positive", "Neutral", "Negative"]
+ReplyIntent = Literal["Interested", "Rate Negotiation", "Sample Request", "Declined", "Out-of-Office"]
+CrmStage = Literal["Assigned", "Contacted", "Replied", "Negotiating", "Onboarded", "Declined"]
+
+
+class ReplyTriageLLMOutput(BaseModel):
+    sentiment: ReplySentiment
+    intent: ReplyIntent
+    confidence: float = Field(..., ge=0.0, le=1.0)
+    suggested_reply: str = Field(..., min_length=10, max_length=4000)
+
+
+class SimulateReplyRequest(BaseModel):
+    campaign_id: int
+    creator_id: int
+    subject: Optional[str] = "Re: Partnership Opportunity"
+    body: str = Field(..., min_length=2, max_length=5000)
+
+
+class WebhookReplyRequest(BaseModel):
+    sender_email: str
+    subject: Optional[str] = "Re: Partnership Opportunity"
+    body: str = Field(..., min_length=2, max_length=5000)
+    campaign_id: Optional[int] = None
+
+
+class ConfirmCrmStageRequest(BaseModel):
+    campaign_id: int
+    creator_id: int
+    crm_stage: CrmStage
+    reply_id: Optional[int] = None
+
+
+class SendSmartReplyRequest(BaseModel):
+    subject: Optional[str] = None
+    body: str = Field(..., min_length=5, max_length=5000)
+
+
+class TriageReplyOut(BaseModel):
+    id: int
+    campaign_id: int
+    campaign_title: Optional[str] = None
+    creator_id: int
+    creator_name: str
+    creator_handle: Optional[str] = None
+    sender_email: str
+    subject: Optional[str] = None
+    body: str
+    source: str
+    sentiment: ReplySentiment
+    intent: ReplyIntent
+    confidence: float
+    needs_manual_review: bool
+    suggested_reply: Optional[str] = None
+    classification_mode: str
+    manager_response_sent: bool = False
+    crm_stage: str = "Contacted"
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+# --- FR-11: Executive Analytics & Funnel Reporting Dashboard Schemas ---
+class ExecutiveKpiOut(BaseModel):
+    total_creators_indexed: int = 0
+    active_campaigns: int = 0
+    total_assigned: int = 0
+    total_contacted: int = 0
+    total_replied: int = 0
+    total_negotiating: int = 0
+    total_onboarded: int = 0
+    total_declined: int = 0
+    emails_sent: int = 0
+    reply_rate: float = 0.0
+    onboarding_rate: float = 0.0
+
+
+class LabeledCountOut(BaseModel):
+    name: str
+    value: int
+    percent: float = 0.0
+
+
+class CampaignAnalyticsRowOut(BaseModel):
+    campaign_id: int
+    title: str
+    target_niche: str
+    assigned: int = 0
+    contacted: int = 0
+    replied: int = 0
+    negotiating: int = 0
+    onboarded: int = 0
+    declined: int = 0
+    total_creators: int = 0
+    avg_brand_fit: Optional[float] = None
+
+
+class ExecutiveAnalyticsOut(BaseModel):
+    kpi: ExecutiveKpiOut
+    funnel: List[LabeledCountOut] = []
+    sentiment_breakdown: List[LabeledCountOut] = []
+    intent_breakdown: List[LabeledCountOut] = []
+    platform_breakdown: List[LabeledCountOut] = []
+    campaign_performance: List[CampaignAnalyticsRowOut] = []
+    generated_at: datetime
+
+
 # --- Admin Integrations & Settings Schemas (FR-02, NFR-02) ---
 class WorkspaceSettingsUpdate(BaseModel):
     youtube_api_key: Optional[str] = None

@@ -250,3 +250,183 @@ export const AssignCreatorsResponseSchema = z.object({
   message: z.string(),
 });
 export type AssignCreatorsResponse = z.infer<typeof AssignCreatorsResponseSchema>;
+
+/** FR-06 / UC-06: Live Creator Enrichment (YouTube Data API v3 & Web Parser) */
+export const RecentVideoSchema = z.object({
+  video_id: z.string().nullable().optional(),
+  title: z.string(),
+  views: z.number().default(0),
+  likes: z.number().default(0),
+  published_at: z.string().nullable().optional(),
+  url: z.string().nullable().optional(),
+});
+export type RecentVideo = z.infer<typeof RecentVideoSchema>;
+
+export const DiscoveryCreatorDetailSchema = DiscoveryCreatorSchema.extend({
+  recent_videos: z.array(RecentVideoSchema).default([]),
+  alignment_pros: z.array(z.string()).default([]),
+  risk_flags: z.array(z.string()).default([]),
+  brand_fit_summary: z.string().nullable().optional(),
+});
+export type DiscoveryCreatorDetail = z.infer<typeof DiscoveryCreatorDetailSchema>;
+
+export const YouTubeEnrichResponseSchema = z.object({
+  source: z.enum(["youtube_api", "cached_fallback"]),
+  warning: z.string().nullable().optional(),
+  enriched_count: z.number().default(0),
+  creators: z.array(DiscoveryCreatorDetailSchema).default([]),
+});
+export type YouTubeEnrichResponse = z.infer<typeof YouTubeEnrichResponseSchema>;
+
+export const WebEnrichResponseSchema = z.object({
+  creator: DiscoveryCreatorDetailSchema,
+  extracted_links: z.array(z.string()).default([]),
+  message: z.string(),
+});
+export type WebEnrichResponse = z.infer<typeof WebEnrichResponseSchema>;
+
+/** FR-07 / UC-07: AI Brand-Fit & Estimated Authenticity Scoring */
+export const BrandFitScoreOutSchema = z.object({
+  campaign_id: z.number(),
+  creator_id: z.number(),
+  creator_name: z.string(),
+  creator_handle: z.string().nullable().optional(),
+  brand_fit_score: z.number().min(0).max(100),
+  authenticity_rating: z.enum(["High", "Medium", "Low"]),
+  summary: z.string(),
+  alignment_pros: z.array(z.string()).default([]),
+  risk_flags: z.array(z.string()).default([]),
+  evaluation_mode: z.enum(["llm", "heuristic_fallback"]),
+  warning: z.string().nullable().optional(),
+});
+export type BrandFitScoreOut = z.infer<typeof BrandFitScoreOutSchema>;
+
+export const BrandFitBatchResponseSchema = z.object({
+  campaign_id: z.number(),
+  scored_count: z.number(),
+  failed_count: z.number(),
+  results: z.array(BrandFitScoreOutSchema).default([]),
+  errors: z.array(z.any()).default([]),
+});
+export type BrandFitBatchResponse = z.infer<typeof BrandFitBatchResponseSchema>;
+
+/** FR-08 / UC-08: AI Personalized 3-Step Cold Email Sequence Schemas */
+export const OutreachEmailOutSchema = z.object({
+  id: z.number(),
+  campaign_id: z.number(),
+  creator_id: z.number(),
+  step_number: z.number(),
+  step_label: z.string(),
+  delay_days: z.number(),
+  tone: z.string(),
+  subject: z.string(),
+  body: z.string(),
+  status: z.string(),
+  personalization_source: z.string(),
+  unsubscribe_token: z.string(),
+  delivery_mode: z.string().default("pending"),
+  scheduled_at: z.string().nullable().optional(),
+  sent_at: z.string().nullable().optional(),
+  error_message: z.string().nullable().optional(),
+  updated_at: z.string().nullable().optional(),
+});
+export type OutreachEmailOut = z.infer<typeof OutreachEmailOutSchema>;
+
+export const CreatorOutreachSequenceOutSchema = z.object({
+  campaign_id: z.number(),
+  campaign_title: z.string(),
+  creator_id: z.number(),
+  creator_name: z.string(),
+  creator_handle: z.string().nullable().optional(),
+  creator_email: z.string().nullable().optional(),
+  missing_email: z.boolean().default(false),
+  unsubscribed: z.boolean().default(false),
+  crm_stage: z.string().default("Assigned"),
+  brand_fit_score: z.number().nullable().optional(),
+  personalization_source: z.string().nullable().optional(),
+  generation_mode: z.enum(["llm", "template_fallback"]).nullable().optional(),
+  warning: z.string().nullable().optional(),
+  steps: z.array(OutreachEmailOutSchema).default([]),
+});
+export type CreatorOutreachSequenceOut = z.infer<typeof CreatorOutreachSequenceOutSchema>;
+
+/** FR-09 / UC-09: HITL Approve & Dispatch Response Schema */
+export const OutreachLaunchResponseSchema = z.object({
+  campaign_id: z.number(),
+  creator_id: z.number(),
+  delivery_mode: z.enum(["sandbox", "smtp"]),
+  step1_status: z.string(),
+  scheduled_followups: z.number(),
+  crm_stage: z.string(),
+  message: z.string(),
+  steps: z.array(OutreachEmailOutSchema).default([]),
+});
+export type OutreachLaunchResponse = z.infer<typeof OutreachLaunchResponseSchema>;
+
+/** FR-10 / UC-10: Autonomous Reply Triage & 6-Stage CRM Pipeline */
+export const TriageReplyOutSchema = z.object({
+  id: z.number(),
+  campaign_id: z.number(),
+  campaign_title: z.string().nullable().optional(),
+  creator_id: z.number(),
+  creator_name: z.string(),
+  creator_handle: z.string().nullable().optional(),
+  sender_email: z.string(),
+  subject: z.string().nullable().optional(),
+  body: z.string(),
+  source: z.string(),
+  sentiment: z.enum(["Positive", "Neutral", "Negative"]),
+  intent: z.enum(["Interested", "Rate Negotiation", "Sample Request", "Declined", "Out-of-Office"]),
+  confidence: z.number(),
+  needs_manual_review: z.boolean(),
+  suggested_reply: z.string().nullable().optional(),
+  classification_mode: z.string(),
+  manager_response_sent: z.boolean().default(false),
+  crm_stage: z.string(),
+  created_at: z.string(),
+});
+export type TriageReplyOut = z.infer<typeof TriageReplyOutSchema>;
+
+/** FR-11: Executive Analytics & Funnel Reporting Dashboard Schemas */
+export const LabeledCountSchema = z.object({
+  name: z.string(),
+  value: z.number(),
+  percent: z.number().default(0),
+});
+
+export const CampaignAnalyticsRowSchema = z.object({
+  campaign_id: z.number(),
+  title: z.string(),
+  target_niche: z.string(),
+  assigned: z.number().default(0),
+  contacted: z.number().default(0),
+  replied: z.number().default(0),
+  negotiating: z.number().default(0),
+  onboarded: z.number().default(0),
+  declined: z.number().default(0),
+  total_creators: z.number().default(0),
+  avg_brand_fit: z.number().nullable().optional(),
+});
+
+export const ExecutiveAnalyticsOutSchema = z.object({
+  kpi: z.object({
+    total_creators_indexed: z.number().default(0),
+    active_campaigns: z.number().default(0),
+    total_assigned: z.number().default(0),
+    total_contacted: z.number().default(0),
+    total_replied: z.number().default(0),
+    total_negotiating: z.number().default(0),
+    total_onboarded: z.number().default(0),
+    total_declined: z.number().default(0),
+    emails_sent: z.number().default(0),
+    reply_rate: z.number().default(0),
+    onboarding_rate: z.number().default(0),
+  }),
+  funnel: z.array(LabeledCountSchema).default([]),
+  sentiment_breakdown: z.array(LabeledCountSchema).default([]),
+  intent_breakdown: z.array(LabeledCountSchema).default([]),
+  platform_breakdown: z.array(LabeledCountSchema).default([]),
+  campaign_performance: z.array(CampaignAnalyticsRowSchema).default([]),
+  generated_at: z.string(),
+});
+export type ExecutiveAnalyticsOut = z.infer<typeof ExecutiveAnalyticsOutSchema>;

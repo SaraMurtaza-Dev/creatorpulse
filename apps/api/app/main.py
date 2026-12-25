@@ -99,10 +99,18 @@ from .db.init_db import init_database_schema
 from .routers.admin import router as admin_router
 from .routers.campaigns import router as campaigns_router
 from .routers.discovery import router as discovery_router
+from .routers.intelligence import router as intelligence_router
+from .routers.outreach import router as outreach_router
+from .routers.triage import router as triage_router
+from .routers.analytics import router as analytics_router
 
 app.include_router(admin_router)
 app.include_router(campaigns_router)
 app.include_router(discovery_router)
+app.include_router(intelligence_router)
+app.include_router(outreach_router)
+app.include_router(triage_router)
+app.include_router(analytics_router)
 
 @app.post("/token", response_model=schemas.Token)
 async def login_for_access_token(

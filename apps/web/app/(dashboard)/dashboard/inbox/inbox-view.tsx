@@ -1,667 +1,642 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
-    Search,
-    Filter,
-    MoreHorizontal,
-    Phone,
-    Video,
-    MoreVertical,
-    Sparkles,
-    Send,
-    Paperclip,
-    Smile,
-    Calendar,
-    CheckCircle2,
-    Clock,
-    Flame,
-    Snowflake,
-    ThermometerSun,
-    Instagram,
-    Linkedin,
-    Mail,
-    Edit3,
-    Check,
-    MessageSquare,
-    UserPlus,
-    RefreshCw
+  Inbox,
+  FlaskConical,
+  Send,
+  CheckCircle2,
+  XCircle,
+  AlertTriangle,
+  Sparkles,
+  Loader2,
+  RefreshCw,
+  Megaphone,
+  Smile,
+  Meh,
+  Frown,
+  MessageSquareText,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-    Card,
-    CardContent,
-    CardHeader,
-    CardTitle,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Separator } from "@/components/ui/separator";
-import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/utils";
-import { Progress } from "@/components/ui/progress";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { InviteTeamDialog } from "@/components/dashboard/invite-team-dialog";
 import { toast } from "sonner";
-
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  confirmCrmStage,
+  fetchCampaigns,
+  fetchOutreachSequences,
+  fetchTriageReplies,
+  sendSmartReplyResponse,
+  simulateCreatorReply,
+} from "@/lib/api";
+import { CampaignOut, CreatorOutreachSequenceOut, TriageReplyOut } from "@/lib/schemas";
 
-// Mock Data
-import { fetchLeads, fetchReplies, sendSimulatedReply, ConversationItem, fetchSuggestion, sendReply, updateLead } from "@/lib/api";
+const SIMULATOR_PRESETS = [
+  {
+    label: "Interested",
+    body: "Hey! Thanks for reaching out — I love what you're building and would be super excited to collaborate. Can you send over the full brief?",
+  },
+  {
+    label: "Rate Negotiation",
+    body: "Sounds like a great fit for my audience! My standard rate card is $850 flat fee for a dedicated 60s YouTube integration. Does your budget have room for that?",
+  },
+  {
+    label: "Sample Request",
+    body: "I'd love to try the product first before committing! Where should I send my shipping address so you can ship a sample kit?",
+  },
+  {
+    label: "Out-of-Office",
+    body: "Auto-Reply: I am currently out of office on vacation with limited access to email until next Monday.",
+  },
+  {
+    label: "Declined",
+    body: "Thanks for thinking of me, but I'm booked solid this quarter and will have to pass on this campaign.",
+  },
+  {
+    label: "Ambiguous (Low Confidence)",
+    body: "Hmm maybe, let me circle back next week.",
+  },
+];
 
-// Helper to map Lead status to Inbox tabs
-// Tabs: HOT (Replied/Interested), PENDING (Contacted), TODAY (Cold/New)
-const getTabForStatus = (status: string) => {
-    if (["Replied", "Interested", "Active"].includes(status)) return "hot";
-    if (["Contacted", "Pending"].includes(status)) return "warm";
-    return "cold";
-};
+const INTENT_FILTERS = [
+  { label: "All Replies", value: "" },
+  { label: "Needs Manual Review", value: "__review__" },
+  { label: "Interested", value: "Interested" },
+  { label: "Rate Negotiation", value: "Rate Negotiation" },
+  { label: "Sample Request", value: "Sample Request" },
+  { label: "Declined", value: "Declined" },
+  { label: "Out-of-Office", value: "Out-of-Office" },
+];
 
-const getStatusColor = (status: string) => {
-    if (["Replied", "Interested", "Active"].includes(status)) return "primary";
-    if (["Contacted", "Pending"].includes(status)) return "amber";
-    return "slate";
-};
+function sentimentBadge(sentiment: string) {
+  if (sentiment === "Positive") {
+    return (
+      <Badge variant="outline" className="gap-1 text-emerald-700 border-emerald-200 bg-emerald-50 text-[11px]">
+        <Smile className="w-3 h-3" /> Positive
+      </Badge>
+    );
+  }
+  if (sentiment === "Negative") {
+    return (
+      <Badge variant="outline" className="gap-1 text-rose-700 border-rose-200 bg-rose-50 text-[11px]">
+        <Frown className="w-3 h-3" /> Negative
+      </Badge>
+    );
+  }
+  return (
+    <Badge variant="outline" className="gap-1 text-slate-700 border-slate-200 bg-slate-100 text-[11px]">
+      <Meh className="w-3 h-3" /> Neutral
+    </Badge>
+  );
+}
 
 export default function InboxClientPage() {
-    const [leads, setLeads] = useState<any[]>([]);
-    const [messages, setMessages] = useState<ConversationItem[]>([]);
-    const [selectedLead, setSelectedLead] = useState<any>(null);
-    const [replyText, setReplyText] = useState("");
-    const [activeTab, setActiveTab] = useState("hot");
-    const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
-    const [isLoading, setIsLoading] = useState(true);
-    const [aiSuggestion, setAiSuggestion] = useState<string>("");
-    const [aiConfidence, setAiConfidence] = useState<number>(0);
-    const [isSuggesting, setIsSuggesting] = useState(false);
-    const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [campaigns, setCampaigns] = useState<CampaignOut[]>([]);
+  const [selectedCampaignId, setSelectedCampaignId] = useState<number | "">("");
+  const [campaignCreators, setCampaignCreators] = useState<CreatorOutreachSequenceOut[]>([]);
+  const [replies, setReplies] = useState<TriageReplyOut[]>([]);
+  const [selectedReplyId, setSelectedReplyId] = useState<number | null>(null);
+  const [filterKey, setFilterKey] = useState<string>("");
+  const [loading, setLoading] = useState(true);
 
-    const scrollToBottom = () => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    };
+  // Smart Reply Editor
+  const [replyDraft, setReplyDraft] = useState("");
+  const [sendingReply, setSendingReply] = useState(false);
+  const [updatingStage, setUpdatingStage] = useState(false);
 
-    useEffect(() => {
-        scrollToBottom();
-    }, [messages, selectedLead]);
+  // Interactive Reply Simulator Modal
+  const [simOpen, setSimOpen] = useState(false);
+  const [simCreatorId, setSimCreatorId] = useState<number | "">("");
+  const [simSubject, setSimSubject] = useState("Re: Partnership Opportunity");
+  const [simBody, setSimBody] = useState(SIMULATOR_PRESETS[0].body);
+  const [simRunning, setSimRunning] = useState(false);
 
-    const loadReplies = async () => {
-        try {
-            const data = await fetchReplies();
-            setMessages(data);
-        } catch (error) {
-            console.error("Failed to fetch replies", error);
-        }
+  const loadCampaigns = async () => {
+    try {
+      const list: CampaignOut[] = await fetchCampaigns({ status: "active" });
+      setCampaigns(list);
+      if (list.length > 0 && selectedCampaignId === "") {
+        setSelectedCampaignId(list[0].id);
+      } else if (list.length === 0) {
+        setLoading(false);
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to load campaigns");
+      setLoading(false);
     }
+  };
 
-    const refreshLeads = async (showLoading = true) => {
-        if (showLoading) setIsLoading(true);
-        try {
-            await loadReplies();
-            const data = await fetchLeads();
-            // Process leads to match UI structure
-            // Sort by score desc
-            // Process leads
-            const processed = data.map((l: any) => ({
-                id: String(l.id), // Ensure ID is string
-                email: l.email,
-                leadName: l.name,
-                score: l.score || 50,
-                platform: l.platform || "Direct",
-                category: "Influencer",
-                leadAvatar: l.avatar,
-                status: l.stage,
-                statusColor: getStatusColor(l.stage),
-                lastMessage: l.last_activity || "No messages yet",
-                timeValue: "1h",
-                tags: [l.stage],
-                unread: false,
-                temperature: getTabForStatus(l.stage),
-                sequenceName: l.sequence_name || (l.sequence_id ? `Sequence #${l.sequence_id}` : "Manual Outreach")
-            })).filter((l: any) => l.id && l.id !== 'undefined');
+  useEffect(() => {
+    loadCampaigns();
+  }, []);
 
-            // Deduplicate processed leads by ID before setting state
-            const uniqueLeads = Array.from(new Map(processed.map((item: any) => [item.id, item])).values());
+  const loadInboxData = async (campaignId: number, activeFilter: string = filterKey) => {
+    setLoading(true);
+    try {
+      const [replyList, seqList, updatedCampaigns] = await Promise.all([
+        fetchTriageReplies({
+          campaign_id: campaignId,
+          intent: activeFilter && activeFilter !== "__review__" ? activeFilter : undefined,
+          needs_review: activeFilter === "__review__" ? true : undefined,
+        }),
+        fetchOutreachSequences(campaignId).catch(() => []),
+        fetchCampaigns({ status: "active" }).catch(() => campaigns),
+      ]);
+      setReplies(replyList);
+      setCampaignCreators(seqList);
+      setCampaigns(updatedCampaigns);
 
-            setLeads(uniqueLeads);
+      if (seqList.length > 0 && simCreatorId === "") {
+        setSimCreatorId(seqList[0].creator_id);
+      }
 
-            // Sync selected lead with refreshed data
-            if (selectedLead) {
-                const refreshedSelected = uniqueLeads.find((l: any) => l.id === selectedLead.id);
-                if (refreshedSelected) {
-                    // Only update if it's actually a different object or data might have changed
-                    // but to avoid the useEffect loop, the dependency change to .id is key.
-                    setSelectedLead(refreshedSelected);
-                }
-            } else if (uniqueLeads.length > 0) {
-                // Initial selection: prefer HOT tab if available
-                const firstInTab = uniqueLeads.find((l: any) => l.temperature === activeTab);
-                if (firstInTab) setSelectedLead(firstInTab);
-                else setSelectedLead(uniqueLeads[0]);
-            }
+      if (replyList.length > 0) {
+        const keep = replyList.find((r: TriageReplyOut) => r.id === selectedReplyId) || replyList[0];
+        setSelectedReplyId(keep.id);
+        setReplyDraft(keep.suggested_reply || "");
+      } else {
+        setSelectedReplyId(null);
+        setReplyDraft("");
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to load inbox replies");
+    } finally {
+      setLoading(false);
+    }
+  };
 
-            console.log("INBOX_DEBUG: Leads", uniqueLeads);
-            console.log("INBOX_DEBUG: Selected Lead", selectedLead);
-            console.log("INBOX_DEBUG: Messages", messages);
-        } catch (error) {
-            console.error("Failed to fetch inbox leads", error);
-        } finally {
-            if (showLoading) setIsLoading(false);
-        }
-    };
+  useEffect(() => {
+    if (selectedCampaignId !== "") {
+      loadInboxData(Number(selectedCampaignId), filterKey);
+    }
+  }, [selectedCampaignId, filterKey]);
 
-    const handleSimulateReply = async (lead: any) => {
-        if (!lead || !lead.email) {
-            toast.error("No email found for this lead to simulate reply.");
-            return;
-        }
+  const activeReply = replies.find((r) => r.id === selectedReplyId) || null;
+  const activeCampaign = campaigns.find((c) => c.id === Number(selectedCampaignId)) || null;
 
-        const mockBody = `This is a simulated reply from ${lead.leadName}. "I am interested in your offer! Let's discuss rates."`;
+  const handleSelectReply = (r: TriageReplyOut) => {
+    setSelectedReplyId(r.id);
+    setReplyDraft(r.suggested_reply || "");
+  };
 
-        try {
-            const newReply = await sendSimulatedReply({
-                sender_email: lead.email,
-                subject: "Re: Partnership Inquiry",
-                body: mockBody
-            });
-            // Update UI
-            setMessages(prev => [newReply, ...prev]);
-            toast.success("Reply simulated! Check the Hot tab or refresh to see status update.");
-            // Ideally refresh leads to see status change too
-            refreshLeads();
-        } catch (e) {
-            console.error(e);
-            toast.error("Failed to simulate reply");
-        }
-    };
+  const handleSimulateReply = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (selectedCampaignId === "" || simCreatorId === "") {
+      toast.error("Assign at least one creator to this campaign before simulating a reply.");
+      return;
+    }
+    setSimRunning(true);
+    try {
+      const res: TriageReplyOut = await simulateCreatorReply({
+        campaign_id: Number(selectedCampaignId),
+        creator_id: Number(simCreatorId),
+        subject: simSubject,
+        body: simBody,
+      });
+      toast.success(
+        `Triaged as ${res.intent} (${res.sentiment}, ${Math.round(res.confidence * 100)}% confidence) → CRM stage: ${res.crm_stage}`
+      );
+      setSimOpen(false);
+      setSelectedReplyId(res.id);
+      await loadInboxData(Number(selectedCampaignId), "");
+      setFilterKey("");
+    } catch (err: any) {
+      toast.error(err.message || "Reply simulation failed");
+    } finally {
+      setSimRunning(false);
+    }
+  };
 
-    // Initial load and Polling
-    useEffect(() => {
-        refreshLeads(true);
+  const handleConfirmStage = async (
+    stage: "Assigned" | "Contacted" | "Replied" | "Negotiating" | "Onboarded" | "Declined"
+  ) => {
+    if (!activeReply) return;
+    setUpdatingStage(true);
+    try {
+      const res = await confirmCrmStage({
+        campaign_id: activeReply.campaign_id,
+        creator_id: activeReply.creator_id,
+        crm_stage: stage,
+        reply_id: activeReply.id,
+      });
+      toast.success(res.message);
+      await loadInboxData(activeReply.campaign_id, filterKey);
+    } catch (err: any) {
+      toast.error(err.message || "Failed to update CRM stage");
+    } finally {
+      setUpdatingStage(false);
+    }
+  };
 
-        // Poll for new messages every 15 seconds
-        const intervalId = setInterval(() => {
-            if (!isSuggesting) { // Don't refresh if user is interacting with AI
-                refreshLeads(false); // Background refresh
-            }
-        }, 15000);
+  const handleSendSmartReply = async () => {
+    if (!activeReply || !replyDraft.trim()) return;
+    setSendingReply(true);
+    try {
+      const res = await sendSmartReplyResponse(activeReply.id, { body: replyDraft });
+      toast.success(res.message);
+      await loadInboxData(activeReply.campaign_id, filterKey);
+    } catch (err: any) {
+      toast.error(err.message || "Failed to send reply");
+    } finally {
+      setSendingReply(false);
+    }
+  };
 
-        return () => clearInterval(intervalId);
-    }, [isSuggesting]);
+  const pipeline = activeCampaign?.pipeline || {
+    assigned: 0,
+    contacted: 0,
+    replied: 0,
+    negotiating: 0,
+    onboarded: 0,
+    declined: 0,
+    total: 0,
+  };
 
-    // Fetch AI suggestion when selectedLead changes
-    useEffect(() => {
-        if (selectedLead && selectedLead.id) {
-            setAiSuggestion("");
-            const getSuggestion = async () => {
-                setIsSuggesting(true);
-                try {
-                    const res = await fetchSuggestion(selectedLead.id);
-                    setAiSuggestion(res.suggestion);
-                    setAiConfidence(res.confidence);
-                } catch (e) {
-                    console.error("Failed to get suggestion", e);
-                    setAiSuggestion("Unable to generate suggestion at this time.");
-                    setAiConfidence(0);
-                } finally {
-                    setIsSuggesting(false);
-                }
-            };
-            getSuggestion();
-        } else {
-            setAiSuggestion("");
-        }
-    }, [selectedLead?.id]);
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-5">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2.5">
+            <Inbox className="w-7 h-7 text-primary" />
+            Autonomous Reply Triage &amp; CRM Pipeline
+          </h1>
+          <p className="text-muted-foreground mt-1">
+            NLP classifies incoming replies by Sentiment &amp; Intent, updates CRM stages automatically, flags low-confidence threads, and drafts smart replies.
+          </p>
+        </div>
 
-    const filteredConversations = leads.filter(l => l.temperature === activeTab);
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Button
+            onClick={() => setSimOpen(true)}
+            disabled={selectedCampaignId === "" || campaignCreators.length === 0}
+            className="gap-2 bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
+          >
+            <FlaskConical className="w-4 h-4" />
+            Simulate Incoming Reply
+          </Button>
 
-    const handleSendReply = async (body: string, status: string = "Contacted") => {
-        if (!selectedLead || !body.trim()) {
-            toast.error("Please enter a message to send.");
-            return;
-        }
+          <div className="flex items-center gap-2 bg-card border border-border rounded-xl px-3 py-1.5 shadow-sm">
+            <Megaphone className="w-4 h-4 text-primary shrink-0" />
+            {campaigns.length > 0 ? (
+              <select
+                aria-label="Filter inbox by campaign"
+                value={selectedCampaignId}
+                onChange={(e) => setSelectedCampaignId(Number(e.target.value))}
+                className="h-8 rounded-md border border-input bg-background px-2 text-xs font-semibold max-w-[220px]"
+              >
+                {campaigns.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.title}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <Link href="/dashboard/campaigns">
+                <Button size="sm" variant="outline" className="h-8 text-xs">
+                  Create Campaign
+                </Button>
+              </Link>
+            )}
+          </div>
+        </div>
+      </div>
 
-        try {
-            await sendReply(selectedLead.id, body, "Re: Partnership Inquiry", status);
-            toast.success("Reply sent successfully!");
-            setReplyText("");
-            // Refresh conversation to see new message (if we fetch outgoing logs too)
-            refreshLeads();
-        } catch (e) {
-            console.error(e);
-            toast.error("Failed to send reply. Please try again.");
-        }
-    };
+      {/* 6-Stage CRM Pipeline Strip (FR-10) */}
+      <div className="grid grid-cols-3 lg:grid-cols-6 gap-3">
+        {[
+          { label: "Assigned", count: pipeline.assigned, color: "text-slate-700" },
+          { label: "Contacted", count: pipeline.contacted, color: "text-primary" },
+          { label: "Replied", count: pipeline.replied, color: "text-indigo-700" },
+          { label: "Negotiating", count: pipeline.negotiating, color: "text-amber-700" },
+          { label: "Onboarded", count: pipeline.onboarded, color: "text-emerald-700" },
+          { label: "Declined", count: pipeline.declined, color: "text-rose-700" },
+        ].map((stage) => (
+          <Card key={stage.label} className="border-border shadow-sm">
+            <CardContent className="pt-4 pb-3.5 text-center">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                {stage.label}
+              </p>
+              <p className={`text-2xl font-black font-mono mt-0.5 ${stage.color}`}>{stage.count}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
 
-    const handleStatusUpdate = async (newStatus: string) => {
-        if (!selectedLead) return;
+      {/* Filter Pills */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-1.5">
+          {INTENT_FILTERS.map((f) => (
+            <Button
+              key={f.value || "all"}
+              size="sm"
+              variant={filterKey === f.value ? "default" : "outline"}
+              onClick={() => setFilterKey(f.value)}
+              className="h-8 text-xs"
+            >
+              {f.label}
+            </Button>
+          ))}
+        </div>
+        {selectedCampaignId !== "" && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => loadInboxData(Number(selectedCampaignId), filterKey)}
+            className="gap-1.5 text-xs"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
+        )}
+      </div>
 
-        // Optimistic update
-        const updatedLead = { ...selectedLead, status: newStatus, statusColor: getStatusColor(newStatus), temperature: getTabForStatus(newStatus) };
-        setSelectedLead(updatedLead);
-
-        setLeads(prev => prev.map(l => l.id === selectedLead.id ? updatedLead : l));
-
-        try {
-            await updateLead(selectedLead.id, { stage: newStatus });
-            toast.success(`Status updated to ${newStatus}`);
-        } catch (e) {
-            console.error(e);
-            toast.error("Failed to update status");
-            refreshLeads();
-        }
-    };
-
-    return (
-        <div className="h-[82vh] min-h-[500px] w-full bg-background -m-4 p-4 md:m-0 md:p-0 flex flex-col gap-4">
-            {/* New Header Section */}
-            <div className="flex items-center justify-between shrink-0 px-1">
-                <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 bg-[#1E37CC] rounded-xl flex items-center justify-center shadow-sm">
-                        <MessageSquare className="w-5 h-5 text-white" />
-                    </div>
-                    <div>
-                        <h1 className="text-xl font-extrabold text-[#0C132E] leading-tight tracking-tight">Recruitment Inbox</h1>
-                        <p className="text-[10px] font-bold text-[#475569] tracking-[0.15em] uppercase mt-0.5">Partner Conversation Hub</p>
-                    </div>
-                </div>
-
-                <div className="flex items-center gap-3">
-                    {/* Status Pills */}
-                    <div className="flex items-center gap-2 mr-2">
-                        <button
-                            onClick={() => setActiveTab('hot')}
-                            className={cn(
-                                "h-8 px-4 rounded-full flex items-center gap-2 text-[10px] font-black tracking-wide transition-all",
-                                activeTab === 'hot'
-                                    ? "bg-[#FFE4D6] text-[#FF5D00] ring-2 ring-[#FF5D00]/20"
-                                    : "bg-[#FFE4D6]/50 text-[#FF5D00]/70 hover:bg-[#FFE4D6]"
-                            )}
-                        >
-                            HOT <span className="text-xs">{leads.filter(l => l.temperature === 'hot').length}</span>
-                        </button>
-                        <button
-                            onClick={() => setActiveTab('warm')}
-                            className={cn(
-                                "h-8 px-4 rounded-full flex items-center gap-2 text-[10px] font-black tracking-wide transition-all",
-                                activeTab === 'warm'
-                                    ? "bg-[#FFF4D6] text-[#FFB800] ring-2 ring-[#FFB800]/20"
-                                    : "bg-[#FFF4D6]/50 text-[#FFB800]/70 hover:bg-[#FFF4D6]"
-                            )}
-                        >
-                            PENDING <span className="text-xs">{leads.filter(l => l.temperature === 'warm').length}</span>
-                        </button>
-                        {/* <button
-                            onClick={() => setActiveTab('cold')}
-                            className={cn(
-                                "h-8 px-4 rounded-full flex items-center gap-2 text-[10px] font-black tracking-wide transition-all",
-                                activeTab === 'cold'
-                                    ? "bg-[#E2F5EA] text-[#22C55E] ring-2 ring-[#22C55E]/20"
-                                    : "bg-[#E2F5EA]/50 text-[#22C55E]/70 hover:bg-[#E2F5EA]"
-                            )}
-                        >
-                            TODAY <span className="text-xs">{leads.filter(l => l.temperature === 'cold').length}</span>
-                        </button> */}
-                    </div>
-
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => refreshLeads()}
-                        disabled={isLoading}
-                        className="h-8 w-8 p-0 rounded-lg border-border/30 bg-card/60 backdrop-blur-sm"
-                    >
-                        <RefreshCw className={cn("w-3.5 h-3.5", isLoading && "animate-spin")} />
-                    </Button>
-
-
-                </div>
+      {/* Split-Pane Inbox */}
+      {loading ? (
+        <div className="py-16 flex items-center justify-center gap-2 text-muted-foreground">
+          <Loader2 className="w-5 h-5 animate-spin" />
+          Loading triaged replies...
+        </div>
+      ) : replies.length === 0 ? (
+        <Card className="border-dashed border-2 border-border bg-card/50">
+          <CardContent className="py-16 text-center space-y-4">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
+              <MessageSquareText className="w-7 h-7" />
             </div>
-
-            <div className="grid grid-cols-12 flex-1 gap-3 min-h-0">
-                {/* LEFT COLUMN: Conversation List */}
-                <div className="col-span-3 flex flex-col gap-3 h-full min-h-0">
-                    {/* Search - Moved to top of column */}
-                    <div className="relative shrink-0">
-                        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-                        <Input
-                            placeholder="Search creators..."
-                            className="pl-8 h-9 text-xs bg-white dark:bg-zinc-900 border-transparent shadow-sm focus-visible:ring-1 focus-visible:ring-primary/50 rounded-lg transition-all hover:bg-white/80"
-                        />
+            <div>
+              <h2 className="text-lg font-bold">No triaged replies yet</h2>
+              <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto">
+                Use the interactive <strong>Simulate Incoming Reply</strong> console (or send a webhook to{" "}
+                <code className="font-mono text-xs">POST /triage/webhook</code>) to test autonomous NLP classification and CRM stage updates.
+              </p>
+            </div>
+            <Button
+              onClick={() => setSimOpen(true)}
+              disabled={selectedCampaignId === "" || campaignCreators.length === 0}
+              className="bg-primary hover:bg-primary/90 text-primary-foreground gap-2"
+            >
+              <FlaskConical className="w-4 h-4" />
+              Simulate Incoming Reply
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Left Thread List */}
+          <Card className="lg:col-span-4 border-border shadow-sm">
+            <CardHeader className="py-3 border-b border-border/60">
+              <CardTitle className="text-sm">Triaged Threads ({replies.length})</CardTitle>
+            </CardHeader>
+            <CardContent className="p-2 divide-y divide-border/50 max-h-[68vh] overflow-y-auto">
+              {replies.map((r) => {
+                const isSelected = r.id === selectedReplyId;
+                return (
+                  <div
+                    key={r.id}
+                    onClick={() => handleSelectReply(r)}
+                    className={`p-3 rounded-xl cursor-pointer transition-colors space-y-1.5 ${
+                      isSelected ? "bg-primary/[0.07] border border-primary/25" : "hover:bg-muted/30"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-sm text-foreground truncate">{r.creator_name}</p>
+                        <p className="text-[11px] font-mono text-primary truncate">{r.creator_handle || r.sender_email}</p>
+                      </div>
+                      <Badge className="bg-primary/10 text-primary border border-primary/20 text-[10px] shrink-0">
+                        {r.crm_stage}
+                      </Badge>
                     </div>
-
-                    {/* Conversions List */}
-                    <div className="flex-1 -mx-2 px-2 overflow-y-auto">
-                        <div className="space-y-2 pb-4">
-
-
-                            {!isLoading && filteredConversations.length === 0 && (
-                                <div className="p-4 text-center text-xs text-muted-foreground">No conversations in {activeTab.toUpperCase()}</div>
-                            )}
-
-                            {filteredConversations.map((conv) => (
-                                <div
-                                    key={conv.id}
-                                    onClick={() => setSelectedLead(conv)}
-                                    className={cn(
-                                        "p-3 rounded-xl cursor-pointer transition-all border relative group",
-                                        selectedLead?.id === conv.id
-                                            ? "bg-primary border-primary shadow-md shadow-primary/20"
-                                            : "bg-white dark:bg-zinc-900 border-border hover:border-primary/30 dark:hover:border-primary/30 hover:shadow-sm"
-                                    )}
-                                >
-                                    <div className="flex justify-between items-start mb-2">
-                                        <div className="flex items-center gap-2.5">
-                                            <Avatar className={cn(
-                                                "w-8 h-8 border-2",
-                                                selectedLead?.id === conv.id ? "border-primary-foreground/30" : "border-gray-100"
-                                            )}>
-                                                <AvatarImage src={conv.leadAvatar} />
-                                                <AvatarFallback className={cn(
-                                                    "text-xs",
-                                                    selectedLead?.id === conv.id ? "bg-primary-foreground/20 text-white" : "bg-gray-100 text-gray-600"
-                                                )}>
-                                                    {conv.leadName?.charAt(0)}
-                                                </AvatarFallback>
-                                            </Avatar>
-                                            <div>
-                                                <h3 className={cn(
-                                                    "text-xs font-bold leading-tight",
-                                                    selectedLead?.id === conv.id ? "text-white" : "text-foreground"
-                                                )}>
-                                                    {conv.leadName}
-                                                </h3>
-                                                <div className={cn(
-                                                    "flex items-center gap-1.5 text-[9px] mt-0.5",
-                                                    selectedLead?.id === conv.id ? "text-primary-foreground/80" : "text-muted-foreground"
-                                                )}>
-                                                    {conv.platform === 'Instagram' && <Instagram className="w-2.5 h-2.5" />}
-                                                    {conv.platform === 'Twitter' && <span className="text-[8px]">𝕏</span>}
-                                                    <span>•</span>
-                                                    <span>{conv.category}</span>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div className="flex flex-col items-end gap-1">
-                                            {selectedLead?.id === conv.id ? (
-                                                <div className="flex items-center text-primary-foreground/80 gap-1">
-                                                    <Flame className="w-2.5 h-2.5 fill-primary-foreground/80" />
-                                                    <span className="text-[9px] font-bold">{conv.timeValue}</span>
-                                                </div>
-                                            ) : (
-                                                activeTab === 'hot' && <Flame className="w-2.5 h-2.5 text-rose-500 fill-rose-500" />
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    <p className={cn(
-                                        "text-[11px] line-clamp-2 leading-relaxed mb-2.5",
-                                        selectedLead?.id === conv.id ? "text-primary-foreground/90" : "text-muted-foreground"
-                                    )}>
-                                        "{conv.lastMessage}"
-                                    </p>
-
-                                    <div className="flex items-center justify-between">
-                                        <div className="flex gap-1">
-                                            {conv.tags.map((tag: string, i: number) => (
-                                                <Badge
-                                                    key={i}
-                                                    variant="secondary"
-                                                    className={cn(
-                                                        "text-[9px] h-4 px-1.5 font-semibold uppercase tracking-wider rounded border-0",
-                                                        selectedLead?.id === conv.id
-                                                            ? "bg-white/20 text-white"
-                                                            : i === 0
-                                                                ? "bg-primary/20 text-primary dark:bg-primary/20 dark:text-primary-foreground"
-                                                                : "bg-gray-100 text-gray-500 dark:bg-zinc-800"
-                                                    )}
-                                                >
-                                                    {tag}
-                                                </Badge>
-                                            ))}
-                                        </div>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
+                    <p className="text-xs text-muted-foreground line-clamp-2">{r.body}</p>
+                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                      {sentimentBadge(r.sentiment)}
+                      <Badge variant="secondary" className="text-[10px]">
+                        {r.intent}
+                      </Badge>
+                      {r.needs_manual_review && (
+                        <Badge variant="outline" className="text-[10px] gap-1 text-amber-800 border-amber-300 bg-amber-50">
+                          <AlertTriangle className="w-3 h-3" />
+                          Needs Review
+                        </Badge>
+                      )}
                     </div>
-                </div>
+                  </div>
+                );
+              })}
+            </CardContent>
+          </Card>
 
-                {/* COMBINED MAIN CONTAINER: Chat & AI */}
-                <div className="col-span-9 flex h-full bg-white dark:bg-zinc-900 rounded-xl border shadow-sm overflow-hidden">
-                    {selectedLead ? (
-                        <>
-                            {/* CHAT AREA (Left Side) */}
-                            <div className="flex-1 flex flex-col min-w-0 bg-white dark:bg-zinc-900 relative">
-                                {/* Chat Header */}
-                                <div className="h-12 px-4 border-b flex items-center justify-between bg-white dark:bg-zinc-900 z-10 shrink-0">
-                                    <div className="flex items-center gap-2.5">
-                                        <div className="relative">
-                                            <Avatar className="w-8 h-8 border border-border">
-                                                <AvatarImage src={selectedLead.leadAvatar} />
-                                                <AvatarFallback className="text-xs">{selectedLead.leadName?.[0]}</AvatarFallback>
-                                            </Avatar>
-                                            <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 bg-primary border-[1.5px] border-white rounded-full"></span>
-                                        </div>
-                                        <div>
-                                            <div className="flex items-center gap-2">
-                                                <h2 className="text-sm font-bold text-foreground">{selectedLead.leadName}</h2>
-
-                                            </div>
-                                            <div className="flex items-center gap-2 text-[10px] text-muted-foreground mt-0.5">
-                                                <div className="flex items-center gap-1 font-medium text-foreground/80">
-                                                    <span className="w-1.5 h-1.5 rounded-full bg-primary/60" />
-                                                    {selectedLead.sequenceName}
-                                                </div>
-                                                <div className="w-0.5 h-0.5 rounded-full bg-border" />
-                                                <div className="flex items-center gap-1">
-                                                    <Instagram className="w-2.5 h-2.5" />
-                                                    <span>Instagram</span>
-                                                </div>
-
-                                            </div>
-                                        </div>
-                                    </div>
-
-
-                                </div>
-
-                                {/* Messages */}
-                                <div className="flex-1 p-4 bg-white dark:bg-zinc-950/20 overflow-y-auto">
-                                    <div className="space-y-4">
-                                        <div className="flex justify-center">
-                                            <span className="text-[9px] font-medium text-muted-foreground bg-gray-100 dark:bg-zinc-800 px-2 py-0.5 rounded-full">
-                                                Recent Activity
-                                            </span>
-                                        </div>
-
-                                        {/* Display Messages in Conversation */}
-                                        {/* Since we don't have full thread history in one API yet, we show:
-                                            1. Initial mock outgoing (or real outgoing if we fetched EmailLogs)
-                                            2. Incoming replies from backend
-                                        */}
-
-                                        {/* TODO: Fetch EmailLogs for this lead and interleave with replies */}
-                                        {/* For now, just showing replies for this lead */}
-
-                                        {messages.filter(m => String(m.lead_id) === String(selectedLead.id)).length === 0 && (
-                                            <div className="text-center text-xs text-muted-foreground italic my-4">
-                                                No incoming replies yet.
-                                            </div>
-                                        )}
-
-                                        {messages
-                                            .filter(m => String(m.lead_id) === String(selectedLead.id))
-                                            .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime())
-                                            .map((msg, index, arr) => {
-                                                const isCreator = msg.direction === "inbound";
-                                                const showAvatar = index === 0 || arr[index - 1].direction !== msg.direction;
-
-                                                return (
-                                                    <div key={msg.id} className={cn(
-                                                        "flex gap-3 w-full mb-4",
-                                                        isCreator ? "justify-start" : "justify-end"
-                                                    )}>
-                                                        {/* Creator Avatar (Left) */}
-                                                        {isCreator && (
-                                                            <Avatar className={cn("w-8 h-8 shrink-0 mt-1 border border-border shadow-sm", !showAvatar && "invisible")}>
-                                                                <AvatarImage src={selectedLead.leadAvatar} />
-                                                                <AvatarFallback className="bg-gray-100 text-[10px] text-muted-foreground font-bold">
-                                                                    {selectedLead.leadName?.substring(0, 2).toUpperCase()}
-                                                                </AvatarFallback>
-                                                            </Avatar>
-                                                        )}
-
-                                                        <div className={cn(
-                                                            "flex flex-col gap-1 max-w-[75%] group",
-                                                            isCreator ? "items-start" : "items-end"
-                                                        )}>
-                                                            {/* Name Label (Optional, maybe only on first message of group) */}
-                                                            {showAvatar && (
-                                                                <span className="text-[10px] text-muted-foreground font-semibold ml-1 mb-0.5">
-                                                                    {isCreator ? selectedLead.leadName : "You"}
-                                                                </span>
-                                                            )}
-
-                                                            <div className={cn(
-                                                                "p-3.5 shadow-sm text-sm leading-relaxed whitespace-pre-wrap text-foreground relative group transition-all",
-                                                                isCreator
-                                                                    ? "bg-white dark:bg-zinc-800 border border-gray-100 dark:border-zinc-700 text-gray-800 dark:text-zinc-100 rounded-2xl rounded-tl-none shadow-sm"
-                                                                    : "bg-[#1E37CC] text-white rounded-2xl rounded-tr-none shadow-md shadow-[#1E37CC]/10"
-                                                            )}>
-                                                                {(() => {
-                                                                    let text = msg.body || "";
-                                                                    const onWroteMatch = text.match(/On\s+.+wrote:/i);
-                                                                    if (onWroteMatch && onWroteMatch.index !== undefined) {
-                                                                        text = text.substring(0, onWroteMatch.index);
-                                                                    }
-                                                                    const dividerMatch = text.match(/-+\s*Original Message\s*-+/i);
-                                                                    if (dividerMatch && dividerMatch.index !== undefined) {
-                                                                        text = text.substring(0, dividerMatch.index);
-                                                                    }
-                                                                    text = text.split('\n').filter(line => !line.trim().startsWith('>')).join('\n');
-                                                                    return text.trim();
-                                                                })()}
-                                                            </div>
-                                                            <span className={cn(
-                                                                "text-[9px] text-muted-foreground font-medium px-1 uppercase tracking-wide opacity-0 group-hover:opacity-100 transition-opacity",
-                                                                isCreator ? "text-left" : "text-right"
-                                                            )}>
-                                                                {new Date(msg.timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
-                                                            </span>
-                                                        </div>
-
-                                                        {/* User Avatar (Right) */}
-                                                        {!isCreator && (
-                                                            <Avatar className={cn("w-8 h-8 shrink-0 mt-1 border-2 border-white shadow-sm ring-1 ring-gray-100", !showAvatar && "invisible")}>
-                                                                <AvatarFallback className="bg-[#1E37CC] text-white text-[10px] font-bold">ME</AvatarFallback>
-                                                            </Avatar>
-                                                        )}
-                                                    </div>
-                                                )
-                                            })}
-                                        <div ref={messagesEndRef} />
-                                    </div>
-                                </div>
-
-                                {/* Footer Input */}
-                                <div className="p-3 bg-white dark:bg-zinc-900 border-t shrink-0">
-                                    <div className="flex flex-col gap-2">
-                                        <div className="relative">
-                                            <Textarea
-                                                value={replyText}
-                                                onChange={(e) => setReplyText(e.target.value)}
-                                                placeholder="Type manual reply..."
-                                                className="pr-10 min-h-[40px] py-3 text-xs bg-gray-50 dark:bg-zinc-800 border-transparent focus-visible:ring-1 focus-visible:ring-primary/50 rounded-lg resize-none"
-                                                onKeyDown={(e) => {
-                                                    if (e.key === 'Enter' && !e.shiftKey) {
-                                                        e.preventDefault();
-                                                        handleSendReply(replyText);
-                                                    }
-                                                }}
-                                            />
-                                            <Button
-                                                size="icon"
-                                                className="absolute right-1 top-1 h-8 w-8 bg-[#1E37CC] hover:bg-[#162AA3] text-white rounded-md"
-                                                onClick={() => handleSendReply(replyText)}
-                                            >
-                                                <Send className="w-3.5 h-3.5" />
-                                            </Button>
-                                        </div>
-
-                                        {/* Simulate Reply Button for Testing */}
-                                        <div className="flex justify-between items-center">
-                                            <div className="text-[8px] text-muted-foreground font-medium uppercase tracking-wider opacity-50">Manual reply pauses AI automation</div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* RIGHT SIDEBAR (AI & Details) */}
-                            <div className="w-[320px] bg-gray-50/50 dark:bg-zinc-900/50 border-l border-border h-full overflow-y-auto shrink-0">
-                                <div className="p-3 space-y-3">
-                                    {/* AI Suggestion Card */}
-                                    <Card className="border shadow-none bg-[#F3F0E6] dark:bg-zinc-900 overflow-hidden rounded-xl shrink-0">
-                                        <div className="p-3 pb-2">
-                                            <div className="flex items-center gap-1.5 text-[#1E37CC] font-bold text-[10px] uppercase tracking-wider mb-2">
-                                                <Sparkles className="w-3 h-3" />
-                                                AI Suggestion
-                                            </div>
-                                            <div className="min-h-[60px]">
-                                                <p className="text-xs font-semibold text-foreground leading-relaxed">
-                                                    "{aiSuggestion || (selectedLead ? "..." : "Select a conversation to generate a suggestion.")}"
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <div className="px-3 pb-3 flex items-center justify-end gap-2">
-                                            <Badge variant="outline" className="text-[9px] text-[#1E37CC] bg-[#1E37CC]/10 border-[#1E37CC]/20 h-5 px-2 rounded-full">
-                                                Optimized
-                                            </Badge>
-                                        </div>
-                                    </Card>
-
-                                    {/* Action Buttons */}
-                                    <div className="space-y-2 shrink-0">
-                                        <Button
-                                            className="w-full bg-[#1E37CC] hover:bg-[#162AA3] text-white shadow-md shadow-[#1E37CC]/20 h-9 rounded-lg text-[10px] font-bold uppercase tracking-wide"
-                                            onClick={() => handleSendReply(aiSuggestion || "", "Contacted")}
-                                            disabled={!aiSuggestion}
-                                        >
-                                            <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
-                                            Approve & Send
-                                        </Button>
-                                        <Button
-                                            variant="outline"
-                                            className="w-full bg-white dark:bg-zinc-900 border-border hover:bg-gray-50 h-9 rounded-lg text-[10px] font-bold uppercase tracking-wide text-muted-foreground"
-                                            onClick={() => setReplyText(aiSuggestion)}
-                                            disabled={!aiSuggestion}
-                                        >
-                                            <Edit3 className="w-3.5 h-3.5 mr-1.5" />
-                                            Edit Draft
-                                        </Button>
-                                    </div>
-
-
-                                </div>
-                            </div>
-                        </>
-                    ) : (
-                        <div className="flex-1 flex items-center justify-center text-muted-foreground text-xs">
-                            Select a conversation
+          {/* Right Thread Detail & Smart Reply Editor */}
+          <div className="lg:col-span-8 space-y-4">
+            {activeReply && (
+              <>
+                <Card className="border-border shadow-sm">
+                  <CardHeader className="pb-3 border-b border-border/60">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <CardTitle className="text-lg">{activeReply.creator_name}</CardTitle>
+                          <Badge className="bg-primary text-primary-foreground text-xs">
+                            CRM Stage: {activeReply.crm_stage}
+                          </Badge>
+                          <Badge variant="outline" className="text-[11px] font-mono">
+                            {Math.round(activeReply.confidence * 100)}% confidence
+                          </Badge>
                         </div>
+                        <CardDescription className="text-xs">
+                          From <span className="font-mono text-foreground">{activeReply.sender_email}</span> ·{" "}
+                          {activeReply.subject || "Re: Partnership Opportunity"}
+                        </CardDescription>
+                      </div>
+
+                      {/* Manager Final Outcome Confirmation (FR-10) */}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          size="sm"
+                          disabled={updatingStage || activeReply.crm_stage === "Onboarded"}
+                          onClick={() => handleConfirmStage("Onboarded")}
+                          className="h-8 text-xs gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          Confirm Onboarded
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={updatingStage || activeReply.crm_stage === "Declined"}
+                          onClick={() => handleConfirmStage("Declined")}
+                          className="h-8 text-xs gap-1.5 text-rose-700 border-rose-200 hover:bg-rose-50"
+                        >
+                          <XCircle className="w-3.5 h-3.5" />
+                          Confirm Declined
+                        </Button>
+                      </div>
+                    </div>
+                  </CardHeader>
+
+                  <CardContent className="pt-4 space-y-4">
+                    {/* Low-Confidence Warning (UC-10 Exception) */}
+                    {activeReply.needs_manual_review && (
+                      <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 flex items-start gap-2.5 text-xs text-amber-900">
+                        <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                        <div>
+                          <p className="font-bold">Needs Manual Review — Low NLP Confidence ({Math.round(activeReply.confidence * 100)}%)</p>
+                          <p className="mt-0.5">
+                            This reply was ambiguous, so the CRM stage was left unchanged. Please review the message and confirm the appropriate stage or send a manual response.
+                          </p>
+                        </div>
+                      </div>
                     )}
-                </div>
+
+                    {/* NLP Classification Tags */}
+                    <div className="flex flex-wrap items-center gap-2">
+                      {sentimentBadge(activeReply.sentiment)}
+                      <Badge variant="outline" className="text-xs border-primary/25 text-primary bg-primary/5 gap-1">
+                        <Sparkles className="w-3 h-3" />
+                        Intent: {activeReply.intent}
+                      </Badge>
+                      <Badge variant="secondary" className="text-[11px] font-mono">
+                        Source: {activeReply.source}
+                      </Badge>
+                    </div>
+
+                    {/* Incoming Creator Message */}
+                    <div className="rounded-xl bg-muted/30 border border-border p-4 text-sm text-foreground whitespace-pre-line leading-relaxed">
+                      {activeReply.body}
+                    </div>
+
+                    {/* Smart Reply Draft Editor */}
+                    <div className="space-y-2 pt-2 border-t border-border/60">
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="smart-reply" className="text-xs font-semibold flex items-center gap-1.5">
+                          <Sparkles className="w-3.5 h-3.5 text-primary" />
+                          AI Smart Reply Draft (Editable)
+                        </Label>
+                        {activeReply.manager_response_sent && (
+                          <Badge variant="outline" className="text-[11px] text-emerald-700 border-emerald-200 bg-emerald-50 gap-1">
+                            <CheckCircle2 className="w-3 h-3" /> Response Sent
+                          </Badge>
+                        )}
+                      </div>
+                      <Textarea
+                        id="smart-reply"
+                        rows={6}
+                        value={replyDraft}
+                        onChange={(e) => setReplyDraft(e.target.value)}
+                        className="bg-background text-sm leading-relaxed"
+                      />
+                      <div className="flex justify-end">
+                        <Button
+                          onClick={handleSendSmartReply}
+                          disabled={sendingReply || !replyDraft.trim()}
+                          className="gap-2 bg-primary hover:bg-primary/90 text-primary-foreground"
+                        >
+                          {sendingReply ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                          Send Smart Reply
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Interactive Reply Simulator Dialog (UC-10 Action 1) */}
+      <Dialog open={simOpen} onOpenChange={setSimOpen}>
+        <DialogContent className="sm:max-w-[580px] max-h-[88vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <FlaskConical className="w-5 h-5 text-primary" />
+              Interactive Reply Simulator
+            </DialogTitle>
+            <DialogDescription>
+              Simulate an incoming creator email reply to test NLP Sentiment &amp; Intent classification, automatic CRM stage transitions, and Smart Reply drafts.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSimulateReply} className="space-y-4 pt-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="sim-creator">Creator</Label>
+              <select
+                id="sim-creator"
+                value={simCreatorId}
+                onChange={(e) => setSimCreatorId(Number(e.target.value))}
+                className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
+                required
+              >
+                {campaignCreators.map((c) => (
+                  <option key={c.creator_id} value={c.creator_id}>
+                    {c.creator_name} ({c.creator_handle || c.creator_email || "no handle"}) — Stage: {c.crm_stage}
+                  </option>
+                ))}
+              </select>
             </div>
-            <InviteTeamDialog open={isInviteDialogOpen} onOpenChange={setIsInviteDialogOpen} />
-        </div >
-    );
+
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">Quick Scenario Presets</Label>
+              <div className="flex flex-wrap gap-1.5">
+                {SIMULATOR_PRESETS.map((p) => (
+                  <Button
+                    key={p.label}
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setSimBody(p.body)}
+                    className="h-7 text-xs"
+                  >
+                    {p.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="sim-subject">Subject</Label>
+              <Input
+                id="sim-subject"
+                value={simSubject}
+                onChange={(e) => setSimSubject(e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="sim-body">Incoming Reply Message</Label>
+              <Textarea
+                id="sim-body"
+                rows={4}
+                value={simBody}
+                onChange={(e) => setSimBody(e.target.value)}
+                required
+              />
+            </div>
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setSimOpen(false)} disabled={simRunning}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={simRunning} className="bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5">
+                {simRunning ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                Run NLP Triage
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
 }

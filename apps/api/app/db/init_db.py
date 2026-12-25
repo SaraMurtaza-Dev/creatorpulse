@@ -25,6 +25,7 @@ async def init_database_schema(engine: AsyncEngine) -> None:
                 "ALTER TABLE creators ADD COLUMN IF NOT EXISTS brand_fit_score INTEGER",
                 "ALTER TABLE creators ADD COLUMN IF NOT EXISTS authenticity_rating VARCHAR",
                 "ALTER TABLE creators ADD COLUMN IF NOT EXISTS source VARCHAR NOT NULL DEFAULT 'csv'",
+                "ALTER TABLE creators ADD COLUMN IF NOT EXISTS unsubscribed BOOLEAN NOT NULL DEFAULT FALSE",
                 "ALTER TABLE creators ALTER COLUMN email DROP NOT NULL",
                 # B-tree indexes for NFR-01 (<1s multi-criteria queries across 2,000+ creator profiles)
                 "CREATE INDEX IF NOT EXISTS idx_creators_platform_handle ON creators (platform, handle)",
@@ -35,6 +36,8 @@ async def init_database_schema(engine: AsyncEngine) -> None:
                 "CREATE INDEX IF NOT EXISTS idx_creators_brand_fit_score ON creators (brand_fit_score)",
                 "CREATE INDEX IF NOT EXISTS idx_campaigns_user_archived ON campaigns (user_id, is_archived)",
                 "CREATE INDEX IF NOT EXISTS idx_campaign_creators_stage ON campaign_creators (campaign_id, crm_stage)",
+                "CREATE INDEX IF NOT EXISTS idx_outreach_emails_campaign_status ON outreach_emails (campaign_id, status)",
+                "CREATE INDEX IF NOT EXISTS idx_triage_replies_campaign_sentiment ON triage_replies (campaign_id, sentiment)",
             ]
             for ddl in migrations:
                 await conn.execute(text(ddl))

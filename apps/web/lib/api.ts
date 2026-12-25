@@ -1045,3 +1045,284 @@ export async function assignCreatorsToCampaign(campaignId: number, creatorIds: n
     }
     return response.json();
 }
+
+// --- FR-06 / UC-06: Live Creator Enrichment (YouTube Data API v3 & Web Parser) ---
+export async function fetchCreatorDetail(creatorId: number, campaignId?: number) {
+    const qs = campaignId !== undefined ? `?campaign_id=${campaignId}` : "";
+    const response = await fetch(`${API_URL}/discovery/creators/${creatorId}${qs}`, {
+        cache: 'no-store',
+        headers: getAuthHeaders(),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Failed to load creator profile: ${response.status}`);
+    }
+    return response.json();
+}
+
+export async function enrichYouTubeCreators(query: string, maxResults: number = 5) {
+    const response = await fetch(`${API_URL}/discovery/enrich/youtube`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ query, max_results: maxResults }),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `YouTube enrichment failed: ${response.status}`);
+    }
+    return response.json();
+}
+
+export async function enrichWebProfileUrl(url: string, niche?: string) {
+    const response = await fetch(`${API_URL}/discovery/enrich/web-url`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ url, niche: niche || undefined }),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Web profile parsing failed: ${response.status}`);
+    }
+    return response.json();
+}
+
+// --- FR-07 / UC-07: AI Brand-Fit & Estimated Authenticity Scoring ---
+export async function runBrandFitScore(campaignId: number, creatorId: number) {
+    const response = await fetch(`${API_URL}/ai/brand-fit/score`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ campaign_id: campaignId, creator_id: creatorId }),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Brand-Fit scoring failed: ${response.status}`);
+    }
+    return response.json();
+}
+
+export async function runBrandFitBatch(campaignId: number, creatorIds: number[]) {
+    const response = await fetch(`${API_URL}/ai/brand-fit/batch`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ campaign_id: campaignId, creator_ids: creatorIds }),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Batch Brand-Fit scoring failed: ${response.status}`);
+    }
+    return response.json();
+}
+
+// --- FR-08 / UC-08: AI Personalized 3-Step Cold Email Sequences ---
+export async function fetchOutreachSequences(campaignId: number) {
+    const response = await fetch(`${API_URL}/outreach/sequences?campaign_id=${campaignId}`, {
+        cache: 'no-store',
+        headers: getAuthHeaders(),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Failed to load outreach sequences: ${response.status}`);
+    }
+    return response.json();
+}
+
+export async function generateOutreachSequence(campaignId: number, creatorId: number, tone?: string) {
+    const response = await fetch(`${API_URL}/outreach/sequences/generate`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ campaign_id: campaignId, creator_id: creatorId, tone: tone || undefined }),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Failed to generate 3-step sequence: ${response.status}`);
+    }
+    return response.json();
+}
+
+export async function regenerateOutreachStep(
+    campaignId: number,
+    creatorId: number,
+    stepNumber: 1 | 2 | 3,
+    tone: "Casual" | "Professional" | "Executive" | "Enthusiastic"
+) {
+    const response = await fetch(`${API_URL}/outreach/sequences/regenerate-step`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({
+            campaign_id: campaignId,
+            creator_id: creatorId,
+            step_number: stepNumber,
+            tone,
+        }),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Failed to regenerate step: ${response.status}`);
+    }
+    return response.json();
+}
+
+export async function updateOutreachEmailDraft(emailId: number, payload: { subject: string; body: string }) {
+    const response = await fetch(`${API_URL}/outreach/emails/${emailId}`, {
+        method: 'PUT',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Failed to save draft: ${response.status}`);
+    }
+    return response.json();
+}
+
+// --- FR-09 / UC-09: HITL Approve & Launch Dispatch, Pause/Resume & 1-Click Unsubscribe ---
+export async function launchOutreachSequence(campaignId: number, creatorId: number) {
+    const response = await fetch(`${API_URL}/outreach/sequences/launch`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ campaign_id: campaignId, creator_id: creatorId }),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Failed to launch outreach sequence: ${response.status}`);
+    }
+    return response.json();
+}
+
+export async function togglePauseOutreachSequence(campaignId: number, creatorId: number, pause: boolean) {
+    const response = await fetch(`${API_URL}/outreach/sequences/pause`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ campaign_id: campaignId, creator_id: creatorId, pause }),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Failed to update sequence pause status: ${response.status}`);
+    }
+    return response.json();
+}
+
+export async function confirmUnsubscribe(token: string) {
+    const response = await fetch(`${API_URL}/outreach/unsubscribe`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token }),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Unsubscribe failed: ${response.status}`);
+    }
+    return response.json();
+}
+
+// --- FR-10 / UC-10: Autonomous Reply Triage, Reply Simulator & 6-Stage CRM ---
+export async function fetchTriageReplies(params?: {
+    campaign_id?: number;
+    intent?: string;
+    sentiment?: string;
+    needs_review?: boolean;
+}) {
+    const qs = new URLSearchParams();
+    if (params?.campaign_id !== undefined) qs.set("campaign_id", String(params.campaign_id));
+    if (params?.intent) qs.set("intent", params.intent);
+    if (params?.sentiment) qs.set("sentiment", params.sentiment);
+    if (params?.needs_review !== undefined) qs.set("needs_review", String(params.needs_review));
+    const queryStr = qs.toString() ? `?${qs.toString()}` : "";
+
+    const response = await fetch(`${API_URL}/triage/replies${queryStr}`, {
+        cache: 'no-store',
+        headers: getAuthHeaders(),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Failed to load triaged replies: ${response.status}`);
+    }
+    return response.json();
+}
+
+export async function simulateCreatorReply(payload: {
+    campaign_id: number;
+    creator_id: number;
+    subject?: string;
+    body: string;
+}) {
+    const response = await fetch(`${API_URL}/triage/simulate`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Reply simulation failed: ${response.status}`);
+    }
+    return response.json();
+}
+
+export async function confirmCrmStage(payload: {
+    campaign_id: number;
+    creator_id: number;
+    crm_stage: "Assigned" | "Contacted" | "Replied" | "Negotiating" | "Onboarded" | "Declined";
+    reply_id?: number;
+}) {
+    const response = await fetch(`${API_URL}/triage/crm-stage`, {
+        method: 'PATCH',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Failed to update CRM stage: ${response.status}`);
+    }
+    return response.json();
+}
+
+export async function sendSmartReplyResponse(replyId: number, payload: { subject?: string; body: string }) {
+    const response = await fetch(`${API_URL}/triage/replies/${replyId}/send-response`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Failed to send smart reply: ${response.status}`);
+    }
+    return response.json();
+}
+
+// --- FR-11: Executive Analytics, Funnel Reporting & CSV/PDF Exports ---
+export async function fetchExecutiveAnalytics(campaignId?: number) {
+    const qs = campaignId !== undefined ? `?campaign_id=${campaignId}` : "";
+    const response = await fetch(`${API_URL}/analytics/executive${qs}`, {
+        cache: 'no-store',
+        headers: getAuthHeaders(),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Failed to load executive analytics: ${response.status}`);
+    }
+    return response.json();
+}
+
+export async function downloadAnalyticsCsv(campaignId?: number): Promise<Blob> {
+    const qs = campaignId !== undefined ? `?campaign_id=${campaignId}` : "";
+    const response = await fetch(`${API_URL}/analytics/export/csv${qs}`, {
+        headers: getAuthHeaders(''),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `CSV export failed: ${response.status}`);
+    }
+    return response.blob();
+}
+
+export async function downloadAnalyticsPdf(campaignId?: number): Promise<Blob> {
+    const qs = campaignId !== undefined ? `?campaign_id=${campaignId}` : "";
+    const response = await fetch(`${API_URL}/analytics/export/pdf${qs}`, {
+        headers: getAuthHeaders(''),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `PDF export failed: ${response.status}`);
+    }
+    return response.blob();
+}

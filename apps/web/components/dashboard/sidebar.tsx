@@ -15,6 +15,7 @@ import {
     Upload,
     ShieldCheck,
     Users,
+    Send,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
@@ -24,6 +25,7 @@ import { fetchUser } from "@/lib/api";
 const baseNavItems = [
     { label: "Discovery Hub", icon: Target, href: "/dashboard/targeting", adminOnly: false },
     { label: "Campaigns", icon: MessageSquare, href: "/dashboard/campaigns", adminOnly: false },
+    { label: "Outreach Queue", icon: Send, href: "/dashboard/outreach", adminOnly: false },
     { label: "Inbox & Triage", icon: Inbox, href: "/dashboard/inbox", adminOnly: false },
     { label: "Analytics", icon: BarChart3, href: "/dashboard/analytics", adminOnly: false },
     { label: "User Management", icon: Users, href: "/dashboard/users", adminOnly: true },

@@ -1,387 +1,445 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
+import { useEffect, useState } from "react";
 import {
-    BarChart3,
-    TrendingUp,
-    Users,
-    Mail,
-    Zap,
-    Target,
-    Activity,
-    ShieldCheck,
-    AlertTriangle,
-    CheckCircle2,
-    ArrowUpRight,
-    ArrowDownRight,
-    Filter,
-    Calendar,
-    MousePointer2,
-    MessageSquare,
-    Info,
-    RefreshCw,
-    Search,
-    Flame,
-    Eye,
-    Clock,
-    Send,
-    Inbox,
-    ChevronRight,
-    Globe,
-    CircleDot
+  BarChart3,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Users,
+  Megaphone,
+  Send,
+  TrendingUp,
+  CheckCircle2,
+  Loader2,
+  RefreshCw,
+  Sparkles,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import {
-    AreaChart,
-    Area,
-    XAxis,
-    YAxis,
-    CartesianGrid,
-    Tooltip,
-    ResponsiveContainer,
-    BarChart,
-    Bar,
-    Cell,
-    PieChart,
-    Pie,
-    LineChart,
-    Line
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Cell,
+  PieChart,
+  Pie,
 } from "recharts";
-import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  downloadAnalyticsCsv,
+  downloadAnalyticsPdf,
+  fetchCampaigns,
+  fetchExecutiveAnalytics,
+} from "@/lib/api";
+import { CampaignOut, ExecutiveAnalyticsOut } from "@/lib/schemas";
 
-import { fetchAnalytics } from "@/lib/api";
-import { useRouter } from "next/navigation";
+const FUNNEL_COLORS = ["#64748B", "#1E37CC", "#4F46E5", "#D97706", "#059669", "#E11D48"];
+const SENTIMENT_COLORS: Record<string, string> = {
+  Positive: "#059669",
+  Neutral: "#64748B",
+  Negative: "#E11D48",
+};
+const PLATFORM_COLORS = ["#1E37CC", "#4F46E5", "#0C132E"];
 
+function triggerBlobDownload(blob: Blob, filename: string) {
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  window.URL.revokeObjectURL(url);
+}
 
+export default function ExecutiveAnalyticsPage() {
+  const [campaigns, setCampaigns] = useState<CampaignOut[]>([]);
+  const [selectedCampaignId, setSelectedCampaignId] = useState<number | "">("");
+  const [data, setData] = useState<ExecutiveAnalyticsOut | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [exportingCsv, setExportingCsv] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
 
+  const loadAnalytics = async (campaignId?: number) => {
+    setLoading(true);
+    try {
+      const res: ExecutiveAnalyticsOut = await fetchExecutiveAnalytics(campaignId);
+      setData(res);
+    } catch (err: any) {
+      toast.error(err.message || "Failed to load executive analytics");
+    } finally {
+      setLoading(false);
+    }
+  };
 
-export default function AnalyticsPage() {
-    const [isMounted, setIsMounted] = useState(false);
-    const [stats, setStats] = useState<any>(null);
-    const [isLoading, setIsLoading] = useState(true);
-    const [timeRange, setTimeRange] = useState("30d");
-    const router = useRouter();
+  useEffect(() => {
+    fetchCampaigns({ status: "all" })
+      .then((list: CampaignOut[]) => setCampaigns(list))
+      .catch(() => {});
+    loadAnalytics();
+  }, []);
 
+  const handleCampaignChange = (value: string) => {
+    const cid = value ? Number(value) : "";
+    setSelectedCampaignId(cid);
+    loadAnalytics(cid === "" ? undefined : Number(cid));
+  };
 
-    const loadAnalytics = async () => {
-        setIsLoading(true);
+  const handleExportCsv = async () => {
+    setExportingCsv(true);
+    try {
+      const blob = await downloadAnalyticsCsv(
+        selectedCampaignId === "" ? undefined : Number(selectedCampaignId)
+      );
+      triggerBlobDownload(blob, "creatorpulse_campaign_report.csv");
+      toast.success("Downloaded CSV campaign & triage report.");
+    } catch (err: any) {
+      toast.error(err.message || "CSV export failed");
+    } finally {
+      setExportingCsv(false);
+    }
+  };
 
-        try {
-            const data = await fetchAnalytics(timeRange);
-            setStats(data);
-        } catch (error) {
-            console.error("Failed to load analytics", error);
-        } finally {
-            setIsLoading(false);
-        }
-    };
+  const handleExportPdf = async () => {
+    setExportingPdf(true);
+    try {
+      const blob = await downloadAnalyticsPdf(
+        selectedCampaignId === "" ? undefined : Number(selectedCampaignId)
+      );
+      triggerBlobDownload(blob, "creatorpulse_campaign_report.pdf");
+      toast.success("Downloaded PDF executive campaign report.");
+    } catch (err: any) {
+      toast.error(err.message || "PDF export failed");
+    } finally {
+      setExportingPdf(false);
+    }
+  };
 
-    useEffect(() => {
-        setIsMounted(true);
-        loadAnalytics();
-    }, [timeRange]);
+  const kpi = data?.kpi;
+  const totalSentimentReplies = (data?.sentiment_breakdown || []).reduce((s, x) => s + x.value, 0);
 
-    const kpiMetrics = stats ? [
-        { label: "Total Campaigns", value: (stats.kpi.total_campaigns || 0).toLocaleString(), change: "", trend: "up", icon: Target, color: "primary" },
-        { label: "Emails", value: stats.funnel_data[1].value.toLocaleString(), change: "", trend: "up", icon: Mail, color: "primary" },
-        { label: "Replies", value: stats.funnel_data[3].value.toLocaleString(), change: "", trend: "up", icon: MessageSquare, color: "secondary" },
-        { label: "Hot", value: stats.kpi.positive_replies.toLocaleString(), change: "", trend: "up", icon: Flame, color: "orange" },
-    ] : [];
-
-    // Calculate CVR (Deals / Creators) dynamically
-    const cvr = stats && stats.funnel_data && stats.funnel_data.length > 0 && stats.funnel_data[0].value > 0
-        ? Math.round((stats.funnel_data[stats.funnel_data.length - 1].value / stats.funnel_data[0].value) * 100)
-        : 0;
-
-    if (!isMounted) return null;
-
-    return (
-        <div className="space-y-5 pb-8">
-            {/* Ultra-Compact Header */}
-            <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-lg shadow-primary/20">
-                        <BarChart3 className="w-4 h-4 text-white" />
-                    </div>
-                    <div>
-                        <h1 className="text-lg font-black tracking-tight">Analytics</h1>
-                        <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-[0.15em]">Recruiting Intelligence</p>
-                    </div>
-                </div>
-                <div className="flex items-center gap-2">
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-7 px-2.5 text-[9px] font-bold uppercase tracking-wide rounded-lg gap-1.5"
-                        onClick={() => setTimeRange(timeRange === "30d" ? "7d" : "30d")}
-                    >
-                        <Calendar className="w-3 h-3" />
-                        {timeRange.toUpperCase()}
-                    </Button>
-                    <Button
-                        size="sm"
-                        className="h-7 px-3 text-[9px] font-bold uppercase tracking-wide rounded-lg gap-1.5 shadow-md shadow-primary/10"
-                        onClick={loadAnalytics}
-                        disabled={isLoading}
-                    >
-                        <RefreshCw className={cn("w-3 h-3", isLoading && "animate-spin")} />
-                        Sync
-                    </Button>
-                </div>
-            </div>
-
-            {isLoading && (
-                <div className="flex items-center justify-center p-12">
-                    <p className="text-muted-foreground text-sm font-bold">Loading analytics...</p>
-                </div>
-            )}
-
-            {!isLoading && stats && (
-                <>
-
-                    {/* KPI Grid - 4 Cards */}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                        {kpiMetrics.map((metric, i) => (
-                            <motion.div
-                                key={i}
-                                initial={{ opacity: 0, scale: 0.95 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                transition={{ delay: i * 0.05 }}
-                            >
-                                <Card className="border-none bg-card/60 hover:bg-card/80 backdrop-blur-sm shadow-sm transition-all rounded-xl overflow-hidden cursor-pointer group h-full">
-                                    <CardContent className="p-4 flex flex-col justify-between h-full">
-                                        <div className="flex items-center justify-between mb-2">
-                                            <div className={cn(
-                                                "w-8 h-8 rounded-full flex items-center justify-center transition-transform group-hover:scale-110",
-                                                metric.color === "primary" && "bg-primary/10 text-primary",
-                                                metric.color === "secondary" && "bg-secondary/10 text-secondary",
-                                                metric.color === "accent" && "bg-accent/10 text-accent",
-                                                metric.color === "emerald" && "bg-emerald-500/10 text-emerald-500",
-                                                metric.color === "orange" && "bg-orange-500/10 text-orange-500"
-                                            )}>
-                                                <metric.icon className="w-4 h-4" />
-                                            </div>
-                                            {metric.change && (
-                                                <Badge variant="secondary" className="h-5 px-1.5 text-[9px] font-bold">
-                                                    {metric.change}
-                                                </Badge>
-                                            )}
-                                        </div>
-                                        <div>
-                                            <p className="text-2xl font-black tabular-nums tracking-tight">{metric.value}</p>
-                                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mt-1">{metric.label}</p>
-                                        </div>
-                                    </CardContent>
-                                </Card>
-                            </motion.div>
-                        ))}
-                    </div>
-
-                    {/* Main Content Grid */}
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-                        {/* Left Column (2/3): Chart + Campaigns */}
-                        <div className="lg:col-span-2 space-y-6">
-
-                            {/* Chart Section */}
-                            <motion.div
-                                initial={{ opacity: 0, y: 10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.1 }}
-                            >
-                                <Card className="border-none bg-card/60 backdrop-blur-md shadow-sm rounded-2xl overflow-hidden">
-                                    <div className="px-6 py-4 border-b border-border/5 flex items-center justify-between">
-                                        <div className="flex items-center gap-2">
-                                            <TrendingUp className="w-4 h-4 text-primary" />
-                                            <span className="text-xs font-bold uppercase tracking-wider text-foreground/80">Growth Trends</span>
-                                        </div>
-                                        <div className="flex items-center gap-4">
-                                            <div className="flex items-center gap-1.5">
-                                                <div className="w-2 h-2 rounded-full bg-primary" />
-                                                <span className="text-[9px] font-bold text-muted-foreground uppercase">Sent</span>
-                                            </div>
-                                            <div className="flex items-center gap-1.5">
-                                                <div className="w-2 h-2 rounded-full bg-secondary" />
-                                                <span className="text-[9px] font-bold text-muted-foreground uppercase">Replies</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <CardContent className="p-4 h-[300px]">
-                                        <ResponsiveContainer width="100%" height="100%">
-                                            <LineChart data={stats.outreach_data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" strokeOpacity={0.4} />
-                                                <XAxis
-                                                    dataKey="name"
-                                                    axisLine={false}
-                                                    tickLine={false}
-                                                    tick={{ fontSize: 10, fontWeight: 600, fill: "hsl(var(--muted-foreground))" }}
-                                                    dy={10}
-                                                />
-                                                <YAxis
-                                                    axisLine={false}
-                                                    tickLine={false}
-                                                    tick={{ fontSize: 10, fontWeight: 600, fill: "hsl(var(--muted-foreground))" }}
-                                                />
-                                                <Tooltip
-                                                    cursor={{ stroke: 'hsl(var(--muted-foreground))', strokeWidth: 1, strokeDasharray: '4 4' }}
-                                                    contentStyle={{
-                                                        backgroundColor: "hsl(var(--popover))",
-                                                        borderRadius: "8px",
-                                                        border: "1px solid hsl(var(--border))",
-                                                        fontSize: "11px",
-                                                        fontWeight: "600",
-                                                        boxShadow: "0 4px 12px rgba(0,0,0,0.1)"
-                                                    }}
-                                                />
-                                                <Line
-                                                    type="monotone"
-                                                    dataKey="sent"
-                                                    name="Sent"
-                                                    stroke="var(--primary)"
-                                                    strokeWidth={2.5}
-                                                    dot={false}
-                                                    activeDot={false}
-                                                    connectNulls={true}
-                                                />
-                                                <Line
-                                                    type="monotone"
-                                                    dataKey="reply"
-                                                    name="Replies"
-                                                    stroke="var(--secondary)"
-                                                    strokeWidth={2.5}
-                                                    dot={false}
-                                                    activeDot={false}
-                                                    connectNulls={true}
-                                                />
-                                            </LineChart>
-                                        </ResponsiveContainer>
-                                    </CardContent>
-                                </Card>
-                            </motion.div>
-
-                            {/* Campaign Performance */}
-                            <motion.div
-                                className="space-y-4"
-                                initial={{ opacity: 0, y: 10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.2 }}
-                            >
-                                <div className="flex items-center justify-between px-1">
-                                    <div className="flex items-center gap-2">
-                                        <Activity className="w-4 h-4 text-primary" />
-                                        <span className="text-xs font-bold uppercase tracking-wider text-foreground/80">Active Campaigns</span>
-                                    </div>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        className="h-6 text-[10px] font-bold text-muted-foreground hover:text-primary"
-                                        onClick={() => router.push("/dashboard/campaigns")}
-                                    >
-                                        View All
-                                    </Button>
-                                </div>
-
-                                <div className="grid gap-3">
-                                    {stats.campaign_performance.map((campaign: any, i: number) => (
-                                        <Card
-                                            key={i}
-                                            className="border-none bg-card/60 hover:bg-card/80 transition-all rounded-xl overflow-hidden cursor-pointer group"
-                                            onClick={() => router.push(`/dashboard/campaigns?id=${campaign.id}`)}
-                                        >
-                                            <CardContent className="p-4 flex items-center justify-between">
-                                                <div className="flex items-center gap-4">
-                                                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                                                        <Target className="w-5 h-5 text-primary" />
-                                                    </div>
-                                                    <div>
-                                                        <p className="text-sm font-bold text-foreground">{campaign.name}</p>
-                                                        <div className="flex items-center gap-3 mt-1">
-                                                            <span className="text-[10px] font-semibold text-muted-foreground">{campaign.leads} creators</span>
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-                                                <div className="flex items-center gap-8">
-                                                    <div className="text-right hidden sm:block">
-                                                        <p className="text-[9px] font-bold uppercase text-muted-foreground/60 mb-0.5">Replies</p>
-                                                        <p className="text-lg font-black">{campaign.replies}</p>
-                                                    </div>
-
-                                                    <ChevronRight className="w-5 h-5 text-muted-foreground/30 group-hover:text-primary transition-colors" />
-                                                </div>
-                                            </CardContent>
-                                        </Card>
-                                    ))}
-                                </div>
-                            </motion.div>
-
-                        </div>
-
-                        {/* Right Column (1/3): Activity Feed */}
-                        <div className="lg:col-span-1 space-y-6">
-                            <motion.div
-                                className="h-full"
-                                initial={{ opacity: 0, x: 10 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                transition={{ delay: 0.3 }}
-                            >
-                                <div className="flex items-center gap-2 px-1 mb-4">
-                                    <Zap className="w-4 h-4 text-orange-500" />
-                                    <span className="text-xs font-bold uppercase tracking-wider text-foreground/80">Live Activity</span>
-                                </div>
-
-                                <Card className="border-none bg-card/60 backdrop-blur-md shadow-sm rounded-2xl overflow-hidden h-[600px] flex flex-col">
-                                    <CardContent className="p-0 flex-1 relative">
-                                        <div className="absolute inset-x-0 top-0 h-4 bg-gradient-to-b from-card/60 to-transparent z-10" />
-                                        <ScrollArea className="h-full p-4">
-                                            <div className="space-y-4 pr-3">
-                                                {stats.recent_activities?.map((activity: any, i: number) => (
-                                                    <div key={i} className="flex gap-3 relative pb-4 last:pb-0">
-                                                        {i !== stats.recent_activities.length - 1 && (
-                                                            <div className="absolute left-[15px] top-8 bottom-0 w-0.5 bg-border/40" />
-                                                        )}
-                                                        <div className={cn(
-                                                            "w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center z-10 border-2 border-card",
-                                                            activity.color
-                                                        )}>
-                                                            {activity.icon_name === "Globe" && <Globe className="w-3.5 h-3.5" />}
-                                                            {activity.icon_name === "Rocket" && <Send className="w-3.5 h-3.5" />}
-                                                            {activity.icon_name === "BrainCircuit" && <Zap className="w-3.5 h-3.5" />}
-                                                            {activity.icon_name === "Calendar" && <Calendar className="w-3.5 h-3.5" />}
-                                                            {activity.icon_name === "Lock" && <ShieldCheck className="w-3.5 h-3.5" />}
-                                                        </div>
-                                                        <div className="pt-0.5">
-                                                            <p className="text-[11px] font-medium leading-snug">
-                                                                <span className="font-bold text-foreground block mb-0.5">{activity.type}</span>
-                                                                <span className="text-muted-foreground">{activity.action}</span>
-                                                            </p>
-                                                            <p className="text-[9px] font-bold text-muted-foreground/40 mt-1.5">{activity.time}</p>
-                                                        </div>
-                                                    </div>
-                                                ))}
-                                                {(!stats.recent_activities || stats.recent_activities.length === 0) && (
-                                                    <div className="text-center py-10">
-                                                        <Activity className="w-8 h-8 text-muted-foreground/20 mx-auto mb-2" />
-                                                        <p className="text-xs text-muted-foreground">No recent activity</p>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </ScrollArea>
-                                        <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-card/60 to-transparent pointer-events-none" />
-                                    </CardContent>
-                                </Card>
-                            </motion.div>
-                        </div>
-
-                    </div>
-
-
-                </>
-            )}
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2.5">
+            <BarChart3 className="w-7 h-7 text-primary" />
+            Executive Analytics &amp; Funnel Reporting
+          </h1>
+          <p className="text-muted-foreground mt-1">
+            Real-time creator index totals, CRM funnel conversion metrics, NLP sentiment breakdown, and exportable CSV/PDF reports.
+          </p>
         </div>
-    );
+
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Filter analytics by campaign"
+            value={selectedCampaignId}
+            onChange={(e) => handleCampaignChange(e.target.value)}
+            className="h-9 rounded-md border border-input bg-card px-3 text-xs font-semibold max-w-[220px]"
+          >
+            <option value="">All Campaigns</option>
+            {campaigns.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.title}
+              </option>
+            ))}
+          </select>
+
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => loadAnalytics(selectedCampaignId === "" ? undefined : Number(selectedCampaignId))}
+            disabled={loading}
+            className="gap-1.5 h-9"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
+
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={handleExportCsv}
+            disabled={exportingCsv}
+            className="gap-1.5 h-9"
+          >
+            {exportingCsv ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" />}
+            Export CSV
+          </Button>
+
+          <Button
+            size="sm"
+            onClick={handleExportPdf}
+            disabled={exportingPdf}
+            className="gap-1.5 h-9 bg-primary hover:bg-primary/90 text-primary-foreground"
+          >
+            {exportingPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
+            Export PDF
+          </Button>
+        </div>
+      </div>
+
+      {loading || !data || !kpi ? (
+        <div className="py-20 flex items-center justify-center gap-2 text-muted-foreground">
+          <Loader2 className="w-5 h-5 animate-spin" />
+          Computing live executive metrics...
+        </div>
+      ) : (
+        <>
+          {/* KPI Summary Strip */}
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+            <Card className="border-border shadow-sm">
+              <CardContent className="pt-5 pb-4">
+                <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                  <Users className="w-3.5 h-3.5 text-primary" /> Creators Indexed
+                </p>
+                <p className="text-2xl font-black font-mono mt-1">{kpi.total_creators_indexed.toLocaleString()}</p>
+              </CardContent>
+            </Card>
+            <Card className="border-border shadow-sm">
+              <CardContent className="pt-5 pb-4">
+                <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                  <Megaphone className="w-3.5 h-3.5 text-primary" /> Active Campaigns
+                </p>
+                <p className="text-2xl font-black font-mono mt-1">{kpi.active_campaigns}</p>
+              </CardContent>
+            </Card>
+            <Card className="border-border shadow-sm">
+              <CardContent className="pt-5 pb-4">
+                <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                  <Send className="w-3.5 h-3.5 text-primary" /> Contacted / Sent
+                </p>
+                <p className="text-2xl font-black font-mono mt-1 text-primary">{kpi.total_contacted}</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">{kpi.emails_sent} email(s) dispatched</p>
+              </CardContent>
+            </Card>
+            <Card className="border-border shadow-sm">
+              <CardContent className="pt-5 pb-4">
+                <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                  <TrendingUp className="w-3.5 h-3.5 text-indigo-600" /> Reply Rate
+                </p>
+                <p className="text-2xl font-black font-mono mt-1 text-indigo-700">{kpi.reply_rate.toFixed(1)}%</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">{kpi.total_replied} replied</p>
+              </CardContent>
+            </Card>
+            <Card className="border-border shadow-sm">
+              <CardContent className="pt-5 pb-4">
+                <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Onboarded Deals
+                </p>
+                <p className="text-2xl font-black font-mono mt-1 text-emerald-700">{kpi.total_onboarded}</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">{kpi.onboarding_rate.toFixed(1)}% conversion</p>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Row 1: CRM Pipeline Funnel + Reply Sentiment Breakdown */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <Card className="lg:col-span-7 border-border shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-base">Campaign CRM Pipeline Funnel</CardTitle>
+                <CardDescription className="text-xs">
+                  Conversion across Assigned → Contacted → Replied → Negotiating → Onboarded (plus Declined).
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="h-[290px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={data.funnel} margin={{ top: 8, right: 16, left: -12, bottom: 4 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(12,19,46,0.08)" />
+                    <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                    <Tooltip
+                      formatter={(val: any) => [`${val} creator(s)`, "Count"]}
+                      contentStyle={{ borderRadius: 12, fontSize: 12 }}
+                    />
+                    <Bar dataKey="value" radius={[8, 8, 0, 0]}>
+                      {data.funnel.map((entry, idx) => (
+                        <Cell key={entry.name} fill={FUNNEL_COLORS[idx % FUNNEL_COLORS.length]} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            <Card className="lg:col-span-5 border-border shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-base">Reply Sentiment Breakdown</CardTitle>
+                <CardDescription className="text-xs">
+                  NLP sentiment distribution across {totalSentimentReplies} triaged creator replies.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {totalSentimentReplies === 0 ? (
+                  <div className="h-[250px] flex items-center justify-center text-xs text-muted-foreground text-center px-6">
+                    No triaged replies yet. Simulate or receive a reply in Inbox &amp; Triage to populate sentiment charts.
+                  </div>
+                ) : (
+                  <div className="h-[250px] flex flex-col items-center">
+                    <ResponsiveContainer width="100%" height="80%">
+                      <PieChart>
+                        <Pie
+                          data={data.sentiment_breakdown}
+                          dataKey="value"
+                          nameKey="name"
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={52}
+                          outerRadius={82}
+                          paddingAngle={3}
+                        >
+                          {data.sentiment_breakdown.map((s) => (
+                            <Cell key={s.name} fill={SENTIMENT_COLORS[s.name] || "#1E37CC"} />
+                          ))}
+                        </Pie>
+                        <Tooltip formatter={(val: any) => [`${val} reply(ies)`, "Count"]} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                    <div className="flex flex-wrap justify-center gap-4 text-xs">
+                      {data.sentiment_breakdown.map((s) => (
+                        <div key={s.name} className="flex items-center gap-1.5">
+                          <span
+                            className="w-2.5 h-2.5 rounded-full"
+                            style={{ backgroundColor: SENTIMENT_COLORS[s.name] || "#1E37CC" }}
+                          />
+                          <span className="font-medium">{s.name}:</span>
+                          <span className="font-mono text-muted-foreground">
+                            {s.value} ({s.percent}%)
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Row 2: Platform Index Distribution + Reply Intent Distribution */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <Card className="lg:col-span-6 border-border shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-base">Indexed Creators by Platform</CardTitle>
+                <CardDescription className="text-xs">
+                  Real multi-platform creator directory totals (YouTube, Instagram, TikTok).
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="h-[240px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={data.platform_breakdown} margin={{ top: 8, right: 16, left: -12, bottom: 4 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(12,19,46,0.08)" />
+                    <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                    <Tooltip formatter={(val: any) => [`${val} creator(s)`, "Indexed"]} />
+                    <Bar dataKey="value" radius={[8, 8, 0, 0]}>
+                      {data.platform_breakdown.map((entry, idx) => (
+                        <Cell key={entry.name} fill={PLATFORM_COLORS[idx % PLATFORM_COLORS.length]} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            <Card className="lg:col-span-6 border-border shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-base">Commercial Reply Intent Distribution</CardTitle>
+                <CardDescription className="text-xs">
+                  Breakdown of Interested, Rate Negotiation, Sample Request, Declined, and Out-of-Office replies.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3 pt-1">
+                {data.intent_breakdown.map((item) => (
+                  <div key={item.name} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-medium text-foreground">{item.name}</span>
+                      <span className="font-mono text-muted-foreground">
+                        {item.value} ({item.percent}%)
+                      </span>
+                    </div>
+                    <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-primary transition-all duration-500"
+                        style={{ width: `${Math.min(100, item.percent)}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Campaign Performance Breakdown Table */}
+          <Card className="border-border shadow-sm">
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+              <div>
+                <CardTitle className="text-base">Campaign Performance &amp; Pipeline Breakdown</CardTitle>
+                <CardDescription className="text-xs">
+                  Per-campaign conversion across all 6 CRM stages and average AI Brand-Fit Score.
+                </CardDescription>
+              </div>
+              <Badge variant="outline" className="text-[11px] font-mono gap-1">
+                <Download className="w-3 h-3" /> Exportable via CSV &amp; PDF
+              </Badge>
+            </CardHeader>
+            <CardContent>
+              {data.campaign_performance.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-8">
+                  No campaigns found. Create a Brand Campaign to track funnel performance here.
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-border text-left text-xs text-muted-foreground">
+                        <th className="py-3 pr-4 font-semibold">Campaign</th>
+                        <th className="py-3 pr-3 font-semibold">Niche</th>
+                        <th className="py-3 pr-3 font-semibold text-center">Assigned</th>
+                        <th className="py-3 pr-3 font-semibold text-center">Contacted</th>
+                        <th className="py-3 pr-3 font-semibold text-center">Replied</th>
+                        <th className="py-3 pr-3 font-semibold text-center">Negotiating</th>
+                        <th className="py-3 pr-3 font-semibold text-center">Onboarded</th>
+                        <th className="py-3 pr-3 font-semibold text-center">Declined</th>
+                        <th className="py-3 text-right font-semibold">Avg Brand-Fit</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/60">
+                      {data.campaign_performance.map((row) => (
+                        <tr key={row.campaign_id} className="hover:bg-muted/25">
+                          <td className="py-3 pr-4 font-semibold text-foreground">{row.title}</td>
+                          <td className="py-3 pr-3 text-xs text-muted-foreground">{row.target_niche}</td>
+                          <td className="py-3 pr-3 text-center font-mono text-xs">{row.assigned}</td>
+                          <td className="py-3 pr-3 text-center font-mono text-xs text-primary font-semibold">{row.contacted}</td>
+                          <td className="py-3 pr-3 text-center font-mono text-xs text-indigo-700 font-semibold">{row.replied}</td>
+                          <td className="py-3 pr-3 text-center font-mono text-xs text-amber-700 font-semibold">{row.negotiating}</td>
+                          <td className="py-3 pr-3 text-center font-mono text-xs text-emerald-700 font-bold">{row.onboarded}</td>
+                          <td className="py-3 pr-3 text-center font-mono text-xs text-rose-700">{row.declined}</td>
+                          <td className="py-3 text-right">
+                            {row.avg_brand_fit !== null && row.avg_brand_fit !== undefined ? (
+                              <Badge variant="outline" className="font-mono text-xs gap-1 text-primary border-primary/25 bg-primary/5">
+                                <Sparkles className="w-3 h-3" />
+                                {row.avg_brand_fit}%
+                              </Badge>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">—</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </>
+      )}
+    </div>
+  );
 }

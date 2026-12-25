@@ -88,6 +88,7 @@ class Creator(Base):
     brand_fit_score = Column(Integer, nullable=True, index=True)
     authenticity_rating = Column(String, nullable=True)
     source = Column(String, default="csv", nullable=False, index=True)  # csv | youtube_api | web_parser | manual
+    unsubscribed = Column(Boolean, default=False, nullable=False)
     stage = Column(String, default="Cold")
     location = Column(String, nullable=True)
     timezone = Column(String, nullable=True)
@@ -265,5 +266,64 @@ class CampaignCreator(Base):
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
     campaign = relationship("Campaign", back_populates="assignments")
+    creator = relationship("Creator")
+
+
+class OutreachEmail(Base):
+    """Staged 3-step AI cold email outreach sequence per creator-campaign pair (FR-08, FR-09, NFR-08)."""
+    __tablename__ = "outreach_emails"
+    __table_args__ = (
+        UniqueConstraint("campaign_id", "creator_id", "step_number", name="uq_outreach_campaign_creator_step"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    campaign_id = Column(Integer, ForeignKey("campaigns.id", ondelete="CASCADE"), nullable=False, index=True)
+    creator_id = Column(Integer, ForeignKey("creators.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    step_number = Column(Integer, nullable=False)  # 1 | 2 | 3
+    step_label = Column(String, nullable=False)  # "Initial Pitch" | "Value Follow-Up" | "Final Bump"
+    delay_days = Column(Integer, default=0, nullable=False)  # 0 | 3 | 7
+    tone = Column(String, default="Professional", nullable=False)
+    subject = Column(String, nullable=False)
+    body = Column(Text, nullable=False)
+    status = Column(String, default="Pending Approval", nullable=False, index=True)
+    # Pending Approval | Scheduled | Sent | Replied | Paused | Delivery Failed
+    personalization_source = Column(String, default="recent_videos", nullable=False)
+    # recent_videos | bio_niche_fallback
+    unsubscribe_token = Column(String, unique=True, nullable=False, index=True)
+    delivery_mode = Column(String, default="pending", nullable=False)  # pending | sandbox | smtp
+    scheduled_at = Column(DateTime(timezone=True), nullable=True)
+    sent_at = Column(DateTime(timezone=True), nullable=True)
+    error_message = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    campaign = relationship("Campaign")
+    creator = relationship("Creator")
+
+
+class TriageReply(Base):
+    """Autonomous NLP-triaged creator email reply & smart draft (FR-10 / UC-10)."""
+    __tablename__ = "triage_replies"
+
+    id = Column(Integer, primary_key=True, index=True)
+    campaign_id = Column(Integer, ForeignKey("campaigns.id", ondelete="CASCADE"), nullable=False, index=True)
+    creator_id = Column(Integer, ForeignKey("creators.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    sender_email = Column(String, nullable=False, index=True)
+    subject = Column(String, nullable=True)
+    body = Column(Text, nullable=False)
+    source = Column(String, default="simulator", nullable=False)  # webhook | simulator
+    sentiment = Column(String, nullable=False, index=True)  # Positive | Neutral | Negative
+    intent = Column(String, nullable=False, index=True)
+    # Interested | Rate Negotiation | Sample Request | Declined | Out-of-Office
+    confidence = Column(Float, default=0.85, nullable=False)
+    needs_manual_review = Column(Boolean, default=False, nullable=False, index=True)
+    suggested_reply = Column(Text, nullable=True)
+    classification_mode = Column(String, default="rule_fallback", nullable=False)  # llm | rule_fallback
+    manager_response_sent = Column(Boolean, default=False, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), index=True)
+
+    campaign = relationship("Campaign")
     creator = relationship("Creator")
 

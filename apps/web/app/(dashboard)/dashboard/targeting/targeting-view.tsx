@@ -21,19 +21,45 @@ import {
   Sparkles,
   Megaphone,
   ArrowUpDown,
+  Youtube,
+  Link2,
+  Eye,
+  PlayCircle,
+  AlertTriangle,
+  ThumbsUp,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   assignCreatorsToCampaign,
+  enrichWebProfileUrl,
+  enrichYouTubeCreators,
   fetchCampaigns,
+  fetchCreatorDetail,
+  runBrandFitBatch,
+  runBrandFitScore,
   searchDiscoveryCreators,
 } from "@/lib/api";
-import { CampaignOut, DiscoveryCreator, DiscoverySearchResponse } from "@/lib/schemas";
+import {
+  BrandFitScoreOut,
+  CampaignOut,
+  DiscoveryCreator,
+  DiscoveryCreatorDetail,
+  DiscoverySearchResponse,
+  YouTubeEnrichResponse,
+} from "@/lib/schemas";
 
 const PAGE_SIZE = 25;
 
@@ -68,6 +94,28 @@ export default function TargetingClientPage() {
   const [loading, setLoading] = useState(true);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [assigning, setAssigning] = useState(false);
+
+  // FR-06: Live Enrich Modal (YouTube Data API v3 & Web/Linktree Parser)
+  const [enrichOpen, setEnrichOpen] = useState(false);
+  const [enrichTab, setEnrichTab] = useState<"youtube" | "web">("youtube");
+  const [ytQuery, setYtQuery] = useState("");
+  const [ytMaxResults, setYtMaxResults] = useState<number>(50);
+  const [ytLoading, setYtLoading] = useState(false);
+  const [ytResult, setYtResult] = useState<YouTubeEnrichResponse | null>(null);
+  const [webUrl, setWebUrl] = useState("");
+  const [webNiche, setWebNiche] = useState("");
+  const [webLoading, setWebLoading] = useState(false);
+
+  // FR-06: Enriched Creator Profile Drawer
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerLoading, setDrawerLoading] = useState(false);
+  const [activeCreator, setActiveCreator] = useState<DiscoveryCreatorDetail | null>(null);
+
+  // FR-07: AI Brand-Fit & Authenticity Scoring state
+  const [scoringSingle, setScoringSingle] = useState(false);
+  const [scoringBatch, setScoringBatch] = useState(false);
+  const [scorecardResult, setScorecardResult] = useState<BrandFitScoreOut | null>(null);
+  const [scoreError, setScoreError] = useState<string | null>(null);
 
   // Load active campaigns on mount
   useEffect(() => {
@@ -182,6 +230,133 @@ export default function TargetingClientPage() {
     }
   };
 
+  const openCreatorDrawer = async (creatorId: number, preloaded?: DiscoveryCreatorDetail) => {
+    setDrawerOpen(true);
+    setScorecardResult(null);
+    setScoreError(null);
+    if (preloaded) {
+      setActiveCreator(preloaded);
+      return;
+    }
+    setDrawerLoading(true);
+    try {
+      const detail: DiscoveryCreatorDetail = await fetchCreatorDetail(
+        creatorId,
+        selectedCampaignId !== "" ? Number(selectedCampaignId) : undefined
+      );
+      setActiveCreator(detail);
+    } catch (err: any) {
+      toast.error(err.message || "Failed to load creator profile");
+      setDrawerOpen(false);
+    } finally {
+      setDrawerLoading(false);
+    }
+  };
+
+  const handleRunSingleBrandFit = async (creatorId: number) => {
+    if (selectedCampaignId === "") {
+      toast.error("Select or create an active Brand Campaign first.");
+      return;
+    }
+    setScoringSingle(true);
+    setScoreError(null);
+    try {
+      const res: BrandFitScoreOut = await runBrandFitScore(Number(selectedCampaignId), creatorId);
+      setScorecardResult(res);
+      setActiveCreator((prev) =>
+        prev
+          ? {
+              ...prev,
+              brand_fit_score: res.brand_fit_score,
+              authenticity_rating: res.authenticity_rating,
+              alignment_pros: res.alignment_pros,
+              risk_flags: res.risk_flags,
+              brand_fit_summary: res.summary,
+              assigned_stage: prev.assigned_stage || "Assigned",
+            }
+          : prev
+      );
+      toast.success(`Brand-Fit Score: ${res.brand_fit_score}% (${res.authenticity_rating} authenticity)`);
+      await runSearch();
+    } catch (err: any) {
+      const msg = err.message || "AI Brand-Fit analysis failed. Please retry.";
+      setScoreError(msg);
+      toast.error(msg);
+    } finally {
+      setScoringSingle(false);
+    }
+  };
+
+  const handleRunBatchBrandFit = async () => {
+    if (selectedCampaignId === "") {
+      toast.error("Select or create an active Brand Campaign first.");
+      return;
+    }
+    if (selectedIds.length === 0) return;
+    if (selectedIds.length > 10) {
+      toast.error("Batch AI Brand-Fit supports up to 10 creators at a time (UC-07).");
+      return;
+    }
+    setScoringBatch(true);
+    try {
+      const res = await runBrandFitBatch(Number(selectedCampaignId), selectedIds);
+      toast.success(
+        `Scored ${res.scored_count} creator(s)` + (res.failed_count > 0 ? ` (${res.failed_count} failed)` : "!")
+      );
+      await runSearch();
+    } catch (err: any) {
+      toast.error(err.message || "Batch AI Brand-Fit scoring failed");
+    } finally {
+      setScoringBatch(false);
+    }
+  };
+
+  const handleYouTubeEnrich = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (ytQuery.trim().length < 2) {
+      toast.error("Enter a YouTube @handle, channel URL, or topic keyword.");
+      return;
+    }
+    setYtLoading(true);
+    setYtResult(null);
+    try {
+      const res: YouTubeEnrichResponse = await enrichYouTubeCreators(ytQuery.trim(), ytMaxResults);
+      setYtResult(res);
+      if (res.source === "youtube_api") {
+        toast.success(`Live enriched ${res.enriched_count} YouTube creator(s) with recent video metrics.`);
+        await runSearch();
+      } else {
+        toast.info("Showing cached database records (YouTube API fallback).");
+      }
+    } catch (err: any) {
+      toast.error(err.message || "YouTube enrichment failed");
+    } finally {
+      setYtLoading(false);
+    }
+  };
+
+  const handleWebEnrich = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (webUrl.trim().length < 4) {
+      toast.error("Paste a public social or Linktree URL.");
+      return;
+    }
+    setWebLoading(true);
+    try {
+      const res = await enrichWebProfileUrl(webUrl.trim(), webNiche.trim() || undefined);
+      toast.success(res.message);
+      setEnrichOpen(false);
+      setWebUrl("");
+      setWebNiche("");
+      await runSearch();
+      openCreatorDrawer(res.creator.id, res.creator);
+    } catch (err: any) {
+      toast.error(err.message || "Web profile parsing failed");
+    } finally {
+      setWebLoading(false);
+    }
+  };
+
   const hasActiveFilters = Boolean(
     q.trim() || platform || niche || minFollowers || maxFollowers || minEngagement || country || minBrandFit
   );
@@ -204,32 +379,45 @@ export default function TargetingClientPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 bg-card border border-border rounded-xl px-3.5 py-2 shadow-sm">
-          <Megaphone className="w-4 h-4 text-primary shrink-0" />
-          <span className="text-xs font-semibold text-muted-foreground">Target Campaign:</span>
-          {campaigns.length > 0 ? (
-            <select
-              aria-label="Target active campaign"
-              value={selectedCampaignId}
-              onChange={(e) => {
-                setSelectedCampaignId(e.target.value ? Number(e.target.value) : "");
-                setOffset(0);
-              }}
-              className="h-8 rounded-md border border-input bg-background px-2.5 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 max-w-[240px]"
-            >
-              {campaigns.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.title} ({c.pipeline?.total || 0})
-                </option>
-              ))}
-            </select>
-          ) : (
-            <Link href="/dashboard/campaigns">
-              <Button size="sm" variant="outline" className="h-8 text-xs">
-                Create Campaign First
-              </Button>
-            </Link>
-          )}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Button
+            onClick={() => {
+              setYtResult(null);
+              setEnrichOpen(true);
+            }}
+            className="gap-2 bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
+          >
+            <Youtube className="w-4 h-4" />
+            Live Enrich / Search YouTube
+          </Button>
+
+          <div className="flex flex-wrap items-center gap-2.5 bg-card border border-border rounded-xl px-3.5 py-2 shadow-sm">
+            <Megaphone className="w-4 h-4 text-primary shrink-0" />
+            <span className="text-xs font-semibold text-muted-foreground">Target Campaign:</span>
+            {campaigns.length > 0 ? (
+              <select
+                aria-label="Target active campaign"
+                value={selectedCampaignId}
+                onChange={(e) => {
+                  setSelectedCampaignId(e.target.value ? Number(e.target.value) : "");
+                  setOffset(0);
+                }}
+                className="h-8 rounded-md border border-input bg-background px-2.5 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 max-w-[240px]"
+              >
+                {campaigns.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.title} ({c.pipeline?.total || 0})
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <Link href="/dashboard/campaigns">
+                <Button size="sm" variant="outline" className="h-8 text-xs">
+                  Create Campaign First
+                </Button>
+              </Link>
+            )}
+          </div>
         </div>
       </div>
 
@@ -430,9 +618,20 @@ export default function TargetingClientPage() {
             <CheckCircle2 className="w-4 h-4 text-primary" />
             <span>{selectedIds.length} creator(s) selected</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" variant="ghost" onClick={() => setSelectedIds([])} className="text-xs">
               Clear Selection
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={scoringBatch || selectedCampaignId === "" || selectedIds.length > 10}
+              onClick={handleRunBatchBrandFit}
+              className="gap-1.5 text-xs border-primary/40 text-primary hover:bg-primary/10"
+              title={selectedIds.length > 10 ? "Select up to 10 creators for batch Brand-Fit scoring" : "Run AI Brand-Fit analysis on selected creators"}
+            >
+              {scoringBatch ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+              Run AI Brand-Fit ({Math.min(selectedIds.length, 10)})
             </Button>
             <Button
               size="sm"
@@ -627,7 +826,17 @@ export default function TargetingClientPage() {
                             <span className="text-xs text-muted-foreground">—</span>
                           )}
                         </td>
-                        <td className="py-3 pr-4 text-right whitespace-nowrap">
+                        <td className="py-3 pr-4 text-right whitespace-nowrap space-x-1.5">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => openCreatorDrawer(c.id)}
+                            className="h-7 text-xs gap-1 text-muted-foreground hover:text-foreground"
+                            title="Inspect enriched creator profile & recent videos"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            Inspect
+                          </Button>
                           {c.assigned_stage ? (
                             <span className="text-xs font-medium text-emerald-700 inline-flex items-center gap-1">
                               <CheckCircle2 className="w-3.5 h-3.5" />
@@ -655,6 +864,409 @@ export default function TargetingClientPage() {
           )}
         </CardContent>
       </Card>
+
+      {/* FR-06: Live Enrich / Search YouTube & Web Parser Modal */}
+      <Dialog open={enrichOpen} onOpenChange={setEnrichOpen}>
+        <DialogContent className="sm:max-w-[620px] max-h-[88vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Youtube className="w-5 h-5 text-primary" />
+              Live Creator Enrichment
+            </DialogTitle>
+            <DialogDescription>
+              Fetch live YouTube channel stats &amp; recent 5–10 video metrics via YouTube Data API v3, or parse a public Linktree / bio URL.
+            </DialogDescription>
+          </DialogHeader>
+
+          {/* Mode Tabs */}
+          <div className="flex gap-2 pt-1">
+            <Button
+              type="button"
+              size="sm"
+              variant={enrichTab === "youtube" ? "default" : "outline"}
+              onClick={() => setEnrichTab("youtube")}
+              className="gap-1.5"
+            >
+              <Youtube className="w-4 h-4" />
+              YouTube Data API v3
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={enrichTab === "web" ? "default" : "outline"}
+              onClick={() => setEnrichTab("web")}
+              className="gap-1.5"
+            >
+              <Link2 className="w-4 h-4" />
+              Web / Linktree URL Parser
+            </Button>
+          </div>
+
+          {enrichTab === "youtube" ? (
+            <div className="space-y-4 pt-2">
+              <form onSubmit={handleYouTubeEnrich} className="flex flex-wrap sm:flex-nowrap gap-2">
+                <Input
+                  value={ytQuery}
+                  onChange={(e) => setYtQuery(e.target.value)}
+                  placeholder="Enter @handle (e.g. @mkbhd), YouTube URL, or topic keyword..."
+                  disabled={ytLoading}
+                  className="flex-1 min-w-[200px]"
+                />
+                <select
+                  aria-label="Max YouTube channels to fetch"
+                  value={ytMaxResults}
+                  onChange={(e) => setYtMaxResults(Number(e.target.value))}
+                  disabled={ytLoading}
+                  className="h-10 rounded-md border border-input bg-background px-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-primary/30"
+                >
+                  <option value={10}>10 channels</option>
+                  <option value={25}>25 channels</option>
+                  <option value={50}>50 channels</option>
+                </select>
+                <Button type="submit" disabled={ytLoading} className="bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5">
+                  {ytLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+                  Enrich
+                </Button>
+              </form>
+
+              {ytResult?.warning && (
+                <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 flex items-start gap-2.5 text-xs text-amber-900">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-semibold">Cached Database Fallback (NFR-03)</p>
+                    <p className="mt-0.5">{ytResult.warning}</p>
+                  </div>
+                </div>
+              )}
+
+              {ytResult && ytResult.creators.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold text-muted-foreground">
+                    {ytResult.source === "youtube_api" ? "Live Enriched Channels" : "Matching Cached Creators"} ({ytResult.creators.length})
+                  </p>
+                  <div className="divide-y divide-border rounded-xl border border-border overflow-hidden">
+                    {ytResult.creators.map((c) => (
+                      <div key={c.id} className="p-3 flex items-center justify-between gap-3 bg-card hover:bg-muted/20">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-sm text-foreground truncate">{c.name}</p>
+                          <p className="text-xs text-muted-foreground font-mono">
+                            {c.handle} · {formatFollowers(c.followers)} subs · {c.engagement_rate.toFixed(1)}% ER · {c.recent_videos.length} recent videos
+                          </p>
+                        </div>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setEnrichOpen(false);
+                            openCreatorDrawer(c.id, c);
+                          }}
+                          className="shrink-0 h-8 text-xs gap-1"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          View Drawer
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <form onSubmit={handleWebEnrich} className="space-y-4 pt-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="web-url">Public Social / Linktree URL</Label>
+                <Input
+                  id="web-url"
+                  type="url"
+                  placeholder="https://linktr.ee/creator_handle"
+                  value={webUrl}
+                  onChange={(e) => setWebUrl(e.target.value)}
+                  disabled={webLoading}
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="web-niche">Niche Category (Optional)</Label>
+                <Input
+                  id="web-niche"
+                  placeholder="e.g. Clean Skincare, Tech & SaaS"
+                  value={webNiche}
+                  onChange={(e) => setWebNiche(e.target.value)}
+                  disabled={webLoading}
+                />
+              </div>
+              <Button type="submit" disabled={webLoading} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground gap-2">
+                {webLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Link2 className="w-4 h-4" />}
+                Parse &amp; Save Creator Bio
+              </Button>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* FR-06: Enriched Creator Intelligence Drawer */}
+      <Dialog open={drawerOpen} onOpenChange={setDrawerOpen}>
+        <DialogContent className="sm:max-w-[640px] max-h-[88vh] overflow-y-auto">
+          {drawerLoading || !activeCreator ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>Creator Intelligence Profile</DialogTitle>
+                <DialogDescription>Fetching channel statistics and recent video metrics...</DialogDescription>
+              </DialogHeader>
+              <div className="py-12 flex items-center justify-center gap-2 text-muted-foreground">
+                <Loader2 className="w-5 h-5 animate-spin" />
+                Loading enriched creator intelligence...
+              </div>
+            </>
+          ) : (
+            <>
+              <DialogHeader>
+                <div className="flex flex-wrap items-center gap-2">
+                  <DialogTitle className="text-xl">{activeCreator.name}</DialogTitle>
+                  <Badge variant="outline" className="capitalize">
+                    {activeCreator.platform_name || activeCreator.platform}
+                  </Badge>
+                  <Badge variant="secondary" className="text-[11px] font-mono">
+                    {activeCreator.source === "youtube_api"
+                      ? "YouTube API v3"
+                      : activeCreator.source === "web_parser"
+                      ? "Web Bio Parser"
+                      : activeCreator.source}
+                  </Badge>
+                </div>
+                <DialogDescription className="flex flex-wrap items-center gap-3 pt-1">
+                  <span className="font-mono text-primary font-semibold">{activeCreator.handle}</span>
+                  {activeCreator.country && (
+                    <span className="inline-flex items-center gap-1 text-xs">
+                      <Globe className="w-3.5 h-3.5" /> {activeCreator.country}
+                    </span>
+                  )}
+                  {activeCreator.social_url && (
+                    <a
+                      href={activeCreator.social_url.startsWith("http") ? activeCreator.social_url : `https://${activeCreator.social_url}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                    >
+                      Open Channel <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="space-y-5 pt-2">
+                {/* Key Stats */}
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="rounded-xl border border-border bg-muted/25 p-3">
+                    <p className="text-xs text-muted-foreground">Subscribers / Followers</p>
+                    <p className="text-lg font-bold font-mono mt-0.5">{formatFollowers(activeCreator.followers)}</p>
+                  </div>
+                  <div className="rounded-xl border border-border bg-muted/25 p-3">
+                    <p className="text-xs text-muted-foreground">Engagement Rate</p>
+                    <p className="text-lg font-bold font-mono text-emerald-700 mt-0.5">
+                      {activeCreator.engagement_rate.toFixed(1)}%
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-border bg-muted/25 p-3">
+                    <p className="text-xs text-muted-foreground">Public Contact Email</p>
+                    <p className="text-xs font-medium mt-1 truncate" title={activeCreator.email || "Not listed"}>
+                      {activeCreator.email || "Not publicly listed"}
+                    </p>
+                  </div>
+                </div>
+
+                {/* FR-07: Visual AI Brand-Fit & Authenticity Scorecard */}
+                <div className="rounded-2xl border border-primary/20 bg-primary/[0.03] p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-primary" />
+                      <h3 className="text-sm font-bold text-foreground">AI Brand-Fit &amp; Authenticity Scorecard</h3>
+                    </div>
+                    <Button
+                      size="sm"
+                      disabled={scoringSingle || selectedCampaignId === ""}
+                      onClick={() => handleRunSingleBrandFit(activeCreator.id)}
+                      className="h-8 text-xs gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground"
+                    >
+                      {scoringSingle ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          Evaluating...
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="w-3.5 h-3.5" />
+                          {activeCreator.brand_fit_score !== null && activeCreator.brand_fit_score !== undefined
+                            ? "Re-run Brand-Fit"
+                            : "Run AI Brand-Fit Analysis"}
+                        </>
+                      )}
+                    </Button>
+                  </div>
+
+                  {scoreError && (
+                    <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 flex items-center justify-between gap-2 text-xs text-rose-800">
+                      <span>{scoreError}</span>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleRunSingleBrandFit(activeCreator.id)}
+                        className="h-7 text-xs bg-white border-rose-300 text-rose-700"
+                      >
+                        Retry
+                      </Button>
+                    </div>
+                  )}
+
+                  {scorecardResult?.warning && (
+                    <div className="rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2 text-[11px] text-amber-900">
+                      {scorecardResult.warning}
+                    </div>
+                  )}
+
+                  {activeCreator.brand_fit_score !== null && activeCreator.brand_fit_score !== undefined ? (
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-4">
+                        <div className="flex items-baseline gap-1">
+                          <span className="text-3xl font-black text-primary font-mono">
+                            {activeCreator.brand_fit_score}%
+                          </span>
+                          <span className="text-xs text-muted-foreground">fit</span>
+                        </div>
+                        <div className="flex-1 space-y-1">
+                          <div className="h-2.5 w-full rounded-full bg-muted overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-primary transition-all duration-500"
+                              style={{ width: `${Math.min(100, Math.max(0, activeCreator.brand_fit_score))}%` }}
+                            />
+                          </div>
+                          <div className="flex items-center justify-between text-[11px]">
+                            <span className="text-muted-foreground">
+                              Estimated Authenticity:{" "}
+                              <strong className="text-foreground">
+                                {activeCreator.authenticity_rating || "Medium"}
+                              </strong>
+                            </span>
+                            {scorecardResult && (
+                              <Badge variant="outline" className="text-[10px] font-mono">
+                                {scorecardResult.evaluation_mode === "llm" ? "OpenAI LLM" : "Rubric Fallback"}
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {(scorecardResult?.summary || activeCreator.brand_fit_summary) && (
+                        <p className="text-xs text-foreground/90 leading-relaxed">
+                          {scorecardResult?.summary || activeCreator.brand_fit_summary}
+                        </p>
+                      )}
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        {activeCreator.alignment_pros && activeCreator.alignment_pros.length > 0 && (
+                          <div className="rounded-xl bg-emerald-50/70 border border-emerald-200/70 p-3 space-y-1.5">
+                            <p className="font-semibold text-emerald-800">Alignment Pros</p>
+                            <ul className="space-y-1 text-emerald-900">
+                              {activeCreator.alignment_pros.map((pro, i) => (
+                                <li key={i} className="flex items-start gap-1.5">
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                                  <span>{pro}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        {activeCreator.risk_flags && activeCreator.risk_flags.length > 0 && (
+                          <div className="rounded-xl bg-amber-50/70 border border-amber-200/70 p-3 space-y-1.5">
+                            <p className="font-semibold text-amber-900">Risk Flags &amp; Watch-Outs</p>
+                            <ul className="space-y-1 text-amber-950">
+                              {activeCreator.risk_flags.map((flag, i) => (
+                                <li key={i} className="flex items-start gap-1.5">
+                                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                                  <span>{flag}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">
+                      {selectedCampaignId === ""
+                        ? "Create an active Brand Campaign first, then run AI Brand-Fit Analysis to score this creator."
+                        : "Not yet evaluated against the selected campaign. Click 'Run AI Brand-Fit Analysis' above to compute Brand-Fit Score, Authenticity rating, pros, and risk flags."}
+                    </p>
+                  )}
+                </div>
+
+                {/* Bio */}
+                {activeCreator.bio && (
+                  <div className="space-y-1.5">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Channel Bio</h3>
+                    <p className="text-sm text-foreground bg-muted/20 rounded-xl p-3.5 border border-border/60 whitespace-pre-line leading-relaxed">
+                      {activeCreator.bio}
+                    </p>
+                  </div>
+                )}
+
+                {/* Recent 5–10 Videos */}
+                <div className="space-y-2">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                    <PlayCircle className="w-4 h-4 text-primary" />
+                    Recent Videos &amp; View Metrics ({activeCreator.recent_videos.length})
+                  </h3>
+                  {activeCreator.recent_videos.length === 0 ? (
+                    <div className="text-xs text-muted-foreground bg-muted/20 rounded-xl p-4 border border-dashed border-border">
+                      No recent video titles cached yet. Use <strong>Live Enrich / Search YouTube</strong> with an active YouTube Data API v3 key to fetch this creator&apos;s latest 5–10 videos.
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-border rounded-xl border border-border overflow-hidden">
+                      {activeCreator.recent_videos.map((v, idx) => (
+                        <div key={v.video_id || idx} className="p-3 bg-card hover:bg-muted/20 flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            {v.url ? (
+                              <a
+                                href={v.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-sm font-medium text-foreground hover:text-primary line-clamp-1"
+                              >
+                                {v.title}
+                              </a>
+                            ) : (
+                              <p className="text-sm font-medium text-foreground line-clamp-1">{v.title}</p>
+                            )}
+                            <div className="flex items-center gap-3 text-xs text-muted-foreground mt-0.5 font-mono">
+                              <span className="inline-flex items-center gap-1">
+                                <Eye className="w-3 h-3" /> {v.views.toLocaleString()} views
+                              </span>
+                              <span className="inline-flex items-center gap-1">
+                                <ThumbsUp className="w-3 h-3" /> {v.likes.toLocaleString()} likes
+                              </span>
+                            </div>
+                          </div>
+                          {v.url && (
+                            <a
+                              href={v.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-muted-foreground hover:text-primary shrink-0"
+                              aria-label={`Watch ${v.title}`}
+                            >
+                              <ExternalLink className="w-4 h-4" />
+                            </a>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
