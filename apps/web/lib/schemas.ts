@@ -205,3 +205,48 @@ export const CampaignOutSchema = z.object({
   }),
 });
 export type CampaignOut = z.infer<typeof CampaignOutSchema>;
+
+/** FR-05 / UC-05: Multi-Criteria Creator Discovery & Campaign Assignment Schemas */
+export const DiscoveryCreatorSchema = z.object({
+  id: z.number(),
+  handle: z.string().nullable().optional(),
+  name: z.string(),
+  platform: z.string(),
+  platform_name: z.string().nullable().optional(),
+  niche: z.string().nullable().optional(),
+  followers: z.number().default(0),
+  engagement_rate: z.number().default(0),
+  country: z.string().nullable().optional(),
+  email: z.string().nullable().optional(),
+  bio: z.string().nullable().optional(),
+  social_url: z.string().nullable().optional(),
+  brand_fit_score: z.number().nullable().optional(),
+  authenticity_rating: z.string().nullable().optional(),
+  source: z.string().default("csv"),
+  assigned_stage: z.string().nullable().optional(),
+  created_at: z.string().nullable().optional(),
+});
+export type DiscoveryCreator = z.infer<typeof DiscoveryCreatorSchema>;
+
+export const DiscoverySearchResponseSchema = z.object({
+  total: z.number(),
+  query_ms: z.number(),
+  limit: z.number(),
+  offset: z.number(),
+  items: z.array(DiscoveryCreatorSchema),
+  facets: z.object({
+    platforms: z.array(z.string()),
+    niches: z.array(z.string()),
+    countries: z.array(z.string()),
+  }),
+});
+export type DiscoverySearchResponse = z.infer<typeof DiscoverySearchResponseSchema>;
+
+export const AssignCreatorsResponseSchema = z.object({
+  campaign_id: z.number(),
+  assigned_count: z.number(),
+  already_assigned_count: z.number(),
+  total_in_campaign: z.number(),
+  message: z.string(),
+});
+export type AssignCreatorsResponse = z.infer<typeof AssignCreatorsResponseSchema>;

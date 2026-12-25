@@ -317,3 +317,87 @@ async def duplicate_campaign(
         request=request,
     )
     return _serialize_campaign(cloned, schemas.CampaignPipelineSummary())
+
+
+@router.post("/{campaign_id}/assign", response_model=schemas.AssignCreatorsResponse)
+async def assign_creators_to_campaign(
+    campaign_id: int,
+    payload: schemas.AssignCreatorsRequest,
+    request: Request,
+    current_user: Annotated[models.User, Depends(auth.get_current_active_user)],
+    db: AsyncSession = Depends(get_db),
+):
+    """Assign selected creators to an active campaign with CRM stage 'Assigned' (FR-05 / UC-05)."""
+    result = await db.execute(select(models.Campaign).where(models.Campaign.id == campaign_id))
+    campaign = result.scalars().first()
+    if not campaign:
+        raise HTTPException(status_code=404, detail="Campaign not found")
+    if not _can_access_campaign(campaign, current_user):
+        raise HTTPException(status_code=403, detail="Not authorized to assign creators to this campaign")
+    if campaign.is_archived:
+        raise HTTPException(status_code=400, detail="Cannot assign creators to an archived campaign")
+
+    unique_ids = list(dict.fromkeys(payload.creator_ids))
+
+    # Verify requested creator IDs exist
+    valid_creators_res = await db.execute(
+        select(models.Creator.id, models.Creator.brand_fit_score).where(models.Creator.id.in_(unique_ids))
+    )
+    valid_creator_scores = {cid: score for cid, score in valid_creators_res.all()}
+    if not valid_creator_scores:
+        raise HTTPException(status_code=404, detail="No valid creator records found for the provided IDs")
+
+    # Skip already-assigned creators
+    existing_res = await db.execute(
+        select(models.CampaignCreator.creator_id).where(
+            models.CampaignCreator.campaign_id == campaign_id,
+            models.CampaignCreator.creator_id.in_(list(valid_creator_scores.keys())),
+        )
+    )
+    existing_ids = set(existing_res.scalars().all())
+
+    to_insert = [
+        models.CampaignCreator(
+            campaign_id=campaign_id,
+            creator_id=cid,
+            crm_stage="Assigned",
+            brand_fit_score=valid_creator_scores.get(cid),
+        )
+        for cid in valid_creator_scores
+        if cid not in existing_ids
+    ]
+
+    if to_insert:
+        db.add_all(to_insert)
+        await db.commit()
+
+    total_res = await db.execute(
+        select(func.count(models.CampaignCreator.id)).where(models.CampaignCreator.campaign_id == campaign_id)
+    )
+    total_in_campaign = int(total_res.scalar() or len(existing_ids) + len(to_insert))
+
+    await record_audit_log(
+        db,
+        action="CREATORS_ASSIGNED",
+        status="success",
+        user=current_user,
+        resource=f"campaigns/{campaign_id}",
+        details={
+            "campaign_title": campaign.title,
+            "assigned_count": len(to_insert),
+            "already_assigned_count": len(existing_ids),
+            "creator_ids": [row.creator_id for row in to_insert],
+        },
+        request=request,
+    )
+
+    return schemas.AssignCreatorsResponse(
+        campaign_id=campaign_id,
+        assigned_count=len(to_insert),
+        already_assigned_count=len(existing_ids),
+        total_in_campaign=total_in_campaign,
+        message=(
+            f"Assigned {len(to_insert)} creator(s) to '{campaign.title}' (CRM stage: Assigned)"
+            + (f"; {len(existing_ids)} already assigned." if existing_ids else ".")
+        ),
+    )

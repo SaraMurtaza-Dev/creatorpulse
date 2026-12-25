@@ -991,3 +991,57 @@ export async function duplicateCampaign(campaignId: number) {
     }
     return response.json();
 }
+
+// --- FR-05 / UC-05: Multi-Criteria Creator Discovery & Assign to Campaign ---
+export async function searchDiscoveryCreators(params?: {
+    q?: string;
+    platform?: string;
+    niche?: string;
+    min_followers?: number;
+    max_followers?: number;
+    min_engagement?: number;
+    country?: string;
+    min_brand_fit?: number;
+    sort_by?: "engagement_desc" | "followers_desc" | "brand_fit_desc" | "newest";
+    campaign_id?: number;
+    limit?: number;
+    offset?: number;
+}) {
+    const qs = new URLSearchParams();
+    if (params?.q) qs.set("q", params.q);
+    if (params?.platform) qs.set("platform", params.platform);
+    if (params?.niche) qs.set("niche", params.niche);
+    if (params?.min_followers !== undefined) qs.set("min_followers", String(params.min_followers));
+    if (params?.max_followers !== undefined) qs.set("max_followers", String(params.max_followers));
+    if (params?.min_engagement !== undefined) qs.set("min_engagement", String(params.min_engagement));
+    if (params?.country) qs.set("country", params.country);
+    if (params?.min_brand_fit !== undefined) qs.set("min_brand_fit", String(params.min_brand_fit));
+    if (params?.sort_by) qs.set("sort_by", params.sort_by);
+    if (params?.campaign_id !== undefined) qs.set("campaign_id", String(params.campaign_id));
+    if (params?.limit !== undefined) qs.set("limit", String(params.limit));
+    if (params?.offset !== undefined) qs.set("offset", String(params.offset));
+    const queryStr = qs.toString() ? `?${qs.toString()}` : "";
+
+    const response = await fetch(`${API_URL}/discovery/creators${queryStr}`, {
+        cache: 'no-store',
+        headers: getAuthHeaders(),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Failed to search creators: ${response.status}`);
+    }
+    return response.json();
+}
+
+export async function assignCreatorsToCampaign(campaignId: number, creatorIds: number[]) {
+    const response = await fetch(`${API_URL}/campaigns/${campaignId}/assign`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ creator_ids: creatorIds }),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Failed to assign creators: ${response.status}`);
+    }
+    return response.json();
+}

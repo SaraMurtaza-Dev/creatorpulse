@@ -208,6 +208,57 @@ class CampaignOut(BaseModel):
         from_attributes = True
 
 
+# --- FR-05 / UC-05: Multi-Criteria Creator Discovery & Campaign Assignment Schemas ---
+class DiscoveryCreatorOut(BaseModel):
+    id: int
+    handle: Optional[str] = None
+    name: str
+    platform: str
+    platform_name: Optional[str] = None
+    niche: Optional[str] = None
+    followers: int = 0
+    engagement_rate: float = 0.0
+    country: Optional[str] = None
+    email: Optional[str] = None
+    bio: Optional[str] = None
+    social_url: Optional[str] = None
+    brand_fit_score: Optional[int] = None
+    authenticity_rating: Optional[str] = None
+    source: str = "csv"
+    assigned_stage: Optional[str] = None
+    created_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+class DiscoveryFacets(BaseModel):
+    platforms: List[str] = ["youtube", "instagram", "tiktok"]
+    niches: List[str] = []
+    countries: List[str] = []
+
+
+class DiscoverySearchResponse(BaseModel):
+    total: int
+    query_ms: float
+    limit: int
+    offset: int
+    items: List[DiscoveryCreatorOut]
+    facets: DiscoveryFacets
+
+
+class AssignCreatorsRequest(BaseModel):
+    creator_ids: List[int] = Field(..., min_length=1)
+
+
+class AssignCreatorsResponse(BaseModel):
+    campaign_id: int
+    assigned_count: int
+    already_assigned_count: int
+    total_in_campaign: int
+    message: str
+
+
 # --- Admin Integrations & Settings Schemas (FR-02, NFR-02) ---
 class WorkspaceSettingsUpdate(BaseModel):
     youtube_api_key: Optional[str] = None

@@ -98,9 +98,11 @@ from .core.audit import record_audit_log
 from .db.init_db import init_database_schema
 from .routers.admin import router as admin_router
 from .routers.campaigns import router as campaigns_router
+from .routers.discovery import router as discovery_router
 
 app.include_router(admin_router)
 app.include_router(campaigns_router)
+app.include_router(discovery_router)
 
 @app.post("/token", response_model=schemas.Token)
 async def login_for_access_token(

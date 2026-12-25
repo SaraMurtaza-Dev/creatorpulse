@@ -1,13 +1,14 @@
 
 import { Metadata } from "next";
+import { Suspense } from "react";
 import TargetingClientPage from "./targeting-view";
 
 export const metadata: Metadata = {
-    title: "Influencer Search & Discovery | CreatorPulse AI",
-    description: "Search millions of influencers across Instagram, YouTube, and TikTok. Filter by engagement, location, and audience demographics.",
+    title: "Creator Discovery Hub | CreatorPulse AI",
+    description: "Search and filter indexed YouTube, Instagram, and TikTok creators by niche, followers, engagement rate, country, and AI Brand-Fit Score.",
     openGraph: {
-        title: "Influencer Search & Discovery | CreatorPulse AI",
-        description: "Search millions of influencers across Instagram, YouTube, and TikTok.",
+        title: "Creator Discovery Hub | CreatorPulse AI",
+        description: "Multi-criteria creator discovery and campaign assignment.",
     }
 };
 
@@ -28,13 +29,15 @@ export default function TargetingPage() {
                         }, {
                             "@type": "ListItem",
                             "position": 2,
-                            "name": "Targeting",
+                            "name": "Creator Discovery Hub",
                             "item": "https://creatorpulse.ai/dashboard/targeting"
                         }]
                     })
                 }}
             />
-            <TargetingClientPage />
+            <Suspense fallback={<div className="flex items-center justify-center h-64 text-muted-foreground">Loading Creator Discovery Hub...</div>}>
+                <TargetingClientPage />
+            </Suspense>
         </>
     );
 }
