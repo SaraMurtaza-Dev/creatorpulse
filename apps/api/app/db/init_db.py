@@ -33,6 +33,8 @@ async def init_database_schema(engine: AsyncEngine) -> None:
                 "CREATE INDEX IF NOT EXISTS idx_creators_engagement_rate ON creators (engagement_rate)",
                 "CREATE INDEX IF NOT EXISTS idx_creators_country ON creators (country)",
                 "CREATE INDEX IF NOT EXISTS idx_creators_brand_fit_score ON creators (brand_fit_score)",
+                "CREATE INDEX IF NOT EXISTS idx_campaigns_user_archived ON campaigns (user_id, is_archived)",
+                "CREATE INDEX IF NOT EXISTS idx_campaign_creators_stage ON campaign_creators (campaign_id, crm_stage)",
             ]
             for ddl in migrations:
                 await conn.execute(text(ddl))

@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, JSON, DateTime, Float, Boolean, ForeignKey, Text
+from sqlalchemy import Column, Integer, String, JSON, DateTime, Float, Boolean, ForeignKey, Text, UniqueConstraint
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from .session import Base
@@ -23,6 +23,7 @@ class User(Base):
     email_logs = relationship("EmailLog", back_populates="user")
     activity_logs = relationship("ActivityLog", back_populates="user_rel")
     replies = relationship("Reply", back_populates="user")
+    campaigns = relationship("Campaign", back_populates="user")
 
 class Brand(Base):
     __tablename__ = "brands"
@@ -222,4 +223,47 @@ class AuditLog(Base):
     details = Column(JSON, nullable=True)
     ip_address = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), index=True)
+
+
+class Campaign(Base):
+    """Brand Campaign & Product Brief (FR-04 / UC-04)."""
+    __tablename__ = "campaigns"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    title = Column(String, nullable=False, index=True)
+    product_description = Column(Text, nullable=False)
+    target_niche = Column(String, nullable=False, index=True)
+    target_audience = Column(String, nullable=True)
+    audience_geography = Column(String, nullable=False, index=True)
+    deliverables = Column(Text, nullable=False)
+    compensation_terms = Column(String, nullable=False)
+    outreach_tone = Column(String, default="Professional", nullable=False)  # Casual | Professional | Executive | Enthusiastic
+    status = Column(String, default="Active", nullable=False, index=True)  # Active | Archived
+    is_archived = Column(Boolean, default=False, nullable=False, index=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    user = relationship("User", back_populates="campaigns")
+    assignments = relationship("CampaignCreator", back_populates="campaign", cascade="all, delete-orphan")
+
+
+class CampaignCreator(Base):
+    """Creator-Campaign CRM pipeline assignment & Brand-Fit scorecard (FR-04, FR-05, FR-07, FR-10)."""
+    __tablename__ = "campaign_creators"
+    __table_args__ = (UniqueConstraint("campaign_id", "creator_id", name="uq_campaign_creator"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    campaign_id = Column(Integer, ForeignKey("campaigns.id", ondelete="CASCADE"), nullable=False, index=True)
+    creator_id = Column(Integer, ForeignKey("creators.id", ondelete="CASCADE"), nullable=False, index=True)
+    crm_stage = Column(String, default="Assigned", nullable=False, index=True)  # Assigned | Contacted | Replied | Negotiating | Onboarded | Declined
+    brand_fit_score = Column(Integer, nullable=True)
+    authenticity_rating = Column(String, nullable=True)
+    alignment_pros = Column(JSON, default=list)
+    risk_flags = Column(JSON, default=list)
+    assigned_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    campaign = relationship("Campaign", back_populates="assignments")
+    creator = relationship("Creator")
 

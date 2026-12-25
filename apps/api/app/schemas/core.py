@@ -133,6 +133,81 @@ class CsvImportConfirmResponse(BaseModel):
     message: str
 
 
+# --- FR-04 / UC-04: Brand Campaign & Product Brief Management Schemas ---
+OutreachTone = Literal["Casual", "Professional", "Executive", "Enthusiastic"]
+
+
+class CampaignPipelineSummary(BaseModel):
+    assigned: int = 0
+    contacted: int = 0
+    replied: int = 0
+    negotiating: int = 0
+    onboarded: int = 0
+    declined: int = 0
+    total: int = 0
+
+
+class CampaignCreate(BaseModel):
+    title: str = Field(..., min_length=2, max_length=160)
+    product_description: str = Field(..., min_length=5, max_length=4000)
+    target_niche: str = Field(..., min_length=2, max_length=160)
+    target_audience: Optional[str] = Field(None, max_length=300)
+    audience_geography: str = Field(..., min_length=2, max_length=160)
+    deliverables: str = Field(..., min_length=2, max_length=1000)
+    compensation_terms: str = Field(..., min_length=2, max_length=300)
+    outreach_tone: OutreachTone = "Professional"
+
+    @validator(
+        "title",
+        "product_description",
+        "target_niche",
+        "audience_geography",
+        "deliverables",
+        "compensation_terms",
+    )
+    def must_not_be_blank(cls, v: str) -> str:
+        stripped = (v or "").strip()
+        if not stripped:
+            raise ValueError("Field cannot be blank")
+        return stripped
+
+
+class CampaignUpdate(BaseModel):
+    title: Optional[str] = Field(None, min_length=2, max_length=160)
+    product_description: Optional[str] = Field(None, min_length=5, max_length=4000)
+    target_niche: Optional[str] = Field(None, min_length=2, max_length=160)
+    target_audience: Optional[str] = Field(None, max_length=300)
+    audience_geography: Optional[str] = Field(None, min_length=2, max_length=160)
+    deliverables: Optional[str] = Field(None, min_length=2, max_length=1000)
+    compensation_terms: Optional[str] = Field(None, min_length=2, max_length=300)
+    outreach_tone: Optional[OutreachTone] = None
+
+
+class CampaignArchiveRequest(BaseModel):
+    is_archived: bool = True
+
+
+class CampaignOut(BaseModel):
+    id: int
+    user_id: int
+    title: str
+    product_description: str
+    target_niche: str
+    target_audience: Optional[str] = None
+    audience_geography: str
+    deliverables: str
+    compensation_terms: str
+    outreach_tone: str
+    status: str
+    is_archived: bool
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    pipeline: CampaignPipelineSummary = Field(default_factory=CampaignPipelineSummary)
+
+    class Config:
+        from_attributes = True
+
+
 # --- Admin Integrations & Settings Schemas (FR-02, NFR-02) ---
 class WorkspaceSettingsUpdate(BaseModel):
     youtube_api_key: Optional[str] = None

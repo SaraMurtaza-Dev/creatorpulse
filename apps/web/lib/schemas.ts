@@ -151,3 +151,57 @@ export const CsvImportConfirmResponseSchema = z.object({
   message: z.string(),
 });
 export type CsvImportConfirmResponse = z.infer<typeof CsvImportConfirmResponseSchema>;
+
+/** FR-04 / UC-04: Brand Campaign & Product Brief Management Schemas */
+export const OutreachToneSchema = z.enum(["Casual", "Professional", "Executive", "Enthusiastic"]);
+export type OutreachTone = z.infer<typeof OutreachToneSchema>;
+
+export const CampaignPipelineSummarySchema = z.object({
+  assigned: z.number().default(0),
+  contacted: z.number().default(0),
+  replied: z.number().default(0),
+  negotiating: z.number().default(0),
+  onboarded: z.number().default(0),
+  declined: z.number().default(0),
+  total: z.number().default(0),
+});
+export type CampaignPipelineSummary = z.infer<typeof CampaignPipelineSummarySchema>;
+
+export const CampaignCreateSchema = z.object({
+  title: z.string().trim().min(2, "Campaign title is required (min 2 characters)"),
+  product_description: z.string().trim().min(5, "Product description is required (min 5 characters)"),
+  target_niche: z.string().trim().min(2, "Target niche is required"),
+  target_audience: z.string().trim().optional().or(z.literal("")),
+  audience_geography: z.string().trim().min(2, "Audience geography is required"),
+  deliverables: z.string().trim().min(2, "Deliverables are required"),
+  compensation_terms: z.string().trim().min(2, "Budget / compensation offer is required"),
+  outreach_tone: OutreachToneSchema.default("Professional"),
+});
+export type CampaignCreateInput = z.infer<typeof CampaignCreateSchema>;
+
+export const CampaignOutSchema = z.object({
+  id: z.number(),
+  user_id: z.number(),
+  title: z.string(),
+  product_description: z.string(),
+  target_niche: z.string(),
+  target_audience: z.string().nullable().optional(),
+  audience_geography: z.string(),
+  deliverables: z.string(),
+  compensation_terms: z.string(),
+  outreach_tone: z.string(),
+  status: z.string(),
+  is_archived: z.boolean(),
+  created_at: z.string(),
+  updated_at: z.string().nullable().optional(),
+  pipeline: CampaignPipelineSummarySchema.default({
+    assigned: 0,
+    contacted: 0,
+    replied: 0,
+    negotiating: 0,
+    onboarded: 0,
+    declined: 0,
+    total: 0,
+  }),
+});
+export type CampaignOut = z.infer<typeof CampaignOutSchema>;

@@ -912,3 +912,82 @@ export async function confirmCreatorCsvImport(file: File) {
     }
     return response.json();
 }
+
+// --- FR-04 / UC-04: Brand Campaign & Product Brief Management ---
+export async function fetchCampaigns(params?: { q?: string; status?: "active" | "archived" | "all"; tone?: string }) {
+    const qs = new URLSearchParams();
+    if (params?.q) qs.set("q", params.q);
+    if (params?.status) qs.set("status", params.status);
+    if (params?.tone) qs.set("tone", params.tone);
+    const queryStr = qs.toString() ? `?${qs.toString()}` : "";
+
+    const response = await fetch(`${API_URL}/campaigns${queryStr}`, {
+        cache: 'no-store',
+        headers: getAuthHeaders(),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Failed to load campaigns: ${response.status}`);
+    }
+    return response.json();
+}
+
+export async function createCampaign(payload: {
+    title: string;
+    product_description: string;
+    target_niche: string;
+    target_audience?: string;
+    audience_geography: string;
+    deliverables: string;
+    compensation_terms: string;
+    outreach_tone: "Casual" | "Professional" | "Executive" | "Enthusiastic";
+}) {
+    const response = await fetch(`${API_URL}/campaigns`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Failed to create campaign: ${response.status}`);
+    }
+    return response.json();
+}
+
+export async function updateCampaign(campaignId: number, payload: Record<string, any>) {
+    const response = await fetch(`${API_URL}/campaigns/${campaignId}`, {
+        method: 'PUT',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Failed to update campaign: ${response.status}`);
+    }
+    return response.json();
+}
+
+export async function archiveCampaign(campaignId: number, isArchived: boolean = true) {
+    const response = await fetch(`${API_URL}/campaigns/${campaignId}/archive`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ is_archived: isArchived }),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Failed to update archive status: ${response.status}`);
+    }
+    return response.json();
+}
+
+export async function duplicateCampaign(campaignId: number) {
+    const response = await fetch(`${API_URL}/campaigns/${campaignId}/duplicate`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Failed to duplicate campaign: ${response.status}`);
+    }
+    return response.json();
+}
