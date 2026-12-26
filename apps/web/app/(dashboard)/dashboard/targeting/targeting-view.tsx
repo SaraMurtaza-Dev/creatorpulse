@@ -48,10 +48,10 @@ import {
   enrichYouTubeCreators,
   fetchCampaigns,
   fetchCreatorDetail,
-  runBrandFitBatch,
   runBrandFitScore,
   searchDiscoveryCreators,
 } from "@/lib/api";
+import { useAiTasks } from "@/components/dashboard/ai-task-context";
 import {
   BrandFitScoreOut,
   CampaignOut,
@@ -112,6 +112,7 @@ export default function TargetingClientPage() {
   const [activeCreator, setActiveCreator] = useState<DiscoveryCreatorDetail | null>(null);
 
   // FR-07: AI Brand-Fit & Authenticity Scoring state
+  const { startBrandFitBatchJob } = useAiTasks();
   const [scoringSingle, setScoringSingle] = useState(false);
   const [scoringBatch, setScoringBatch] = useState(false);
   const [scorecardResult, setScorecardResult] = useState<BrandFitScoreOut | null>(null);
@@ -299,13 +300,10 @@ export default function TargetingClientPage() {
     }
     setScoringBatch(true);
     try {
-      const res = await runBrandFitBatch(Number(selectedCampaignId), selectedIds);
-      toast.success(
-        `Scored ${res.scored_count} creator(s)` + (res.failed_count > 0 ? ` (${res.failed_count} failed)` : "!")
-      );
-      await runSearch();
-    } catch (err: any) {
-      toast.error(err.message || "Batch AI Brand-Fit scoring failed");
+      await startBrandFitBatchJob(Number(selectedCampaignId), selectedIds, () => {
+        runSearch();
+      });
+      setSelectedIds([]);
     } finally {
       setScoringBatch(false);
     }

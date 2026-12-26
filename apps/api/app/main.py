@@ -103,6 +103,7 @@ from .routers.intelligence import router as intelligence_router
 from .routers.outreach import router as outreach_router
 from .routers.triage import router as triage_router
 from .routers.analytics import router as analytics_router
+from .routers.jobs import router as jobs_router
 
 app.include_router(admin_router)
 app.include_router(campaigns_router)
@@ -111,6 +112,7 @@ app.include_router(intelligence_router)
 app.include_router(outreach_router)
 app.include_router(triage_router)
 app.include_router(analytics_router)
+app.include_router(jobs_router)
 
 @app.post("/token", response_model=schemas.Token)
 async def login_for_access_token(

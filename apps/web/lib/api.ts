@@ -1326,3 +1326,39 @@ export async function downloadAnalyticsPdf(campaignId?: number): Promise<Blob> {
     }
     return response.blob();
 }
+
+// --- NFR-01: Asynchronous Background AI Jobs (Real-Time Progress) ---
+export async function startAsyncBrandFitBatch(campaignId: number, creatorIds: number[]) {
+    const response = await fetch(`${API_URL}/jobs/brand-fit/batch`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ campaign_id: campaignId, creator_ids: creatorIds }),
+    });
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Failed to start background Brand-Fit job: ${response.status}`);
+    }
+    return response.json();
+}
+
+export async function fetchAiJobs() {
+    const response = await fetch(`${API_URL}/jobs`, {
+        cache: 'no-store',
+        headers: getAuthHeaders(),
+    });
+    if (!response.ok) {
+        throw new Error(`Failed to fetch AI jobs: ${response.status}`);
+    }
+    return response.json();
+}
+
+export async function fetchAiJob(jobId: string) {
+    const response = await fetch(`${API_URL}/jobs/${jobId}`, {
+        cache: 'no-store',
+        headers: getAuthHeaders(),
+    });
+    if (!response.ok) {
+        throw new Error(`Failed to fetch AI job status: ${response.status}`);
+    }
+    return response.json();
+}

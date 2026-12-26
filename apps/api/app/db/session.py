@@ -16,12 +16,17 @@ connect_args = {}
 if "rlwy.net" in DATABASE_URL or "railway" in DATABASE_URL:
     connect_args["ssl"] = "require"
 
+sql_echo = os.getenv("SQL_ECHO", "false").strip().lower() in ("true", "1", "yes")
+
 engine = create_async_engine(
-    DATABASE_URL, 
-    echo=True, 
+    DATABASE_URL,
+    echo=sql_echo,
     connect_args=connect_args,
+    pool_size=15,        # NFR-01: support 10+ concurrent users without pool starvation
+    max_overflow=10,
+    pool_timeout=15,
     pool_pre_ping=True,  # Help prevent stale connections
-    pool_recycle=3600    # Reconnect after 1 hour
+    pool_recycle=3600,   # Reconnect after 1 hour
 )
 AsyncSessionLocal = sessionmaker(
     engine, class_=AsyncSession, expire_on_commit=False

@@ -38,6 +38,11 @@ async def init_database_schema(engine: AsyncEngine) -> None:
                 "CREATE INDEX IF NOT EXISTS idx_campaign_creators_stage ON campaign_creators (campaign_id, crm_stage)",
                 "CREATE INDEX IF NOT EXISTS idx_outreach_emails_campaign_status ON outreach_emails (campaign_id, status)",
                 "CREATE INDEX IF NOT EXISTS idx_triage_replies_campaign_sentiment ON triage_replies (campaign_id, sentiment)",
+                # Functional & composite indexes for NFR-01 (<1s multi-filter search across 2,000+ profiles)
+                "CREATE INDEX IF NOT EXISTS idx_creators_lower_platform_er ON creators (lower(platform), engagement_rate DESC)",
+                "CREATE INDEX IF NOT EXISTS idx_creators_source_followers ON creators (source, followers DESC)",
+                "CREATE INDEX IF NOT EXISTS idx_creators_lower_niche ON creators (lower(niche))",
+                "CREATE INDEX IF NOT EXISTS idx_creators_lower_country ON creators (lower(country))",
             ]
             for ddl in migrations:
                 await conn.execute(text(ddl))

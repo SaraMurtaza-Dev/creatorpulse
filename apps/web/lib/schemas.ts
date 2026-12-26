@@ -430,3 +430,21 @@ export const ExecutiveAnalyticsOutSchema = z.object({
   generated_at: z.string(),
 });
 export type ExecutiveAnalyticsOut = z.infer<typeof ExecutiveAnalyticsOutSchema>;
+
+/** NFR-01: Asynchronous AI Background Job Progress Schema */
+export const AiJobOutSchema = z.object({
+  job_id: z.string(),
+  job_type: z.string(),
+  title: z.string(),
+  status: z.enum(["queued", "running", "completed", "failed"]),
+  total: z.number().default(0),
+  completed: z.number().default(0),
+  failed: z.number().default(0),
+  percent: z.number().default(0),
+  current_item: z.string().nullable().optional(),
+  summary: z.string().nullable().optional(),
+  error: z.string().nullable().optional(),
+  created_at: z.string(),
+  finished_at: z.string().nullable().optional(),
+});
+export type AiJobOut = z.infer<typeof AiJobOutSchema>;

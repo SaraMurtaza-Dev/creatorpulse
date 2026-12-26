@@ -50,7 +50,7 @@ async def search_discovery_creators(
     """
     t0 = time.perf_counter()
 
-    filters = []
+    filters = [models.Creator.source.notin_(["seed", "benchmark_tmp"])]
     if platform and platform.strip():
         filters.append(func.lower(models.Creator.platform) == platform.strip().lower())
     if niche and niche.strip():

@@ -562,6 +562,23 @@ class ExecutiveAnalyticsOut(BaseModel):
     generated_at: datetime
 
 
+# --- NFR-01: Asynchronous AI Background Job Progress Schemas ---
+class AiJobOut(BaseModel):
+    job_id: str
+    job_type: str
+    title: str
+    status: Literal["queued", "running", "completed", "failed"]
+    total: int = 0
+    completed: int = 0
+    failed: int = 0
+    percent: int = 0
+    current_item: Optional[str] = None
+    summary: Optional[str] = None
+    error: Optional[str] = None
+    created_at: datetime
+    finished_at: Optional[datetime] = None
+
+
 # --- Admin Integrations & Settings Schemas (FR-02, NFR-02) ---
 class WorkspaceSettingsUpdate(BaseModel):
     youtube_api_key: Optional[str] = None
