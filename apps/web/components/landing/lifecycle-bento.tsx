@@ -91,7 +91,7 @@ export function LifecycleBento() {
     <section
       ref={sectionRef}
       id="how-it-works"
-      className="relative bg-[#F3F0E6] py-24 sm:py-28 border-t border-stone-200/80"
+      className="relative scroll-mt-16 bg-[#F3F0E6] py-24 sm:py-28 border-t border-stone-200/80"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         {/* Centered Header */}

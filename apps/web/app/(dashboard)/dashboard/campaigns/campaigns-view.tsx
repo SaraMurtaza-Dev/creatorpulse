@@ -488,15 +488,16 @@ export default function CampaignsClientPage() {
 
       {/* New / Edit Brand Campaign Modal */}
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-        <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{editingCampaign ? "Edit Campaign Brief" : "New Brand Campaign"}</DialogTitle>
-            <DialogDescription>
-              Define the product brief, target niche, deliverables, compensation offer, and AI outreach tone.
-            </DialogDescription>
-          </DialogHeader>
+        <DialogContent className="sm:max-w-[600px] p-0 gap-0 overflow-hidden">
+          <form onSubmit={handleSaveCampaign} noValidate className="flex flex-col max-h-[85vh]">
+            <DialogHeader className="px-6 pt-5 pb-3 border-b border-border/60 shrink-0">
+              <DialogTitle>{editingCampaign ? "Edit Campaign Brief" : "New Brand Campaign"}</DialogTitle>
+              <DialogDescription>
+                Define the product brief, target niche, deliverables, compensation offer, and AI outreach tone.
+              </DialogDescription>
+            </DialogHeader>
 
-          <form onSubmit={handleSaveCampaign} noValidate className="space-y-4 pt-2">
+            <div className="flex-1 overflow-y-auto min-h-0 px-6 py-4 space-y-3.5">
             {/* Title */}
             <div className="space-y-1.5">
               <Label htmlFor="camp-title">
@@ -626,7 +627,9 @@ export default function CampaignsClientPage() {
               )}
             </div>
 
-            <DialogFooter className="pt-2">
+            </div>
+
+            <DialogFooter className="px-6 py-4 border-t border-border/60 bg-background shrink-0">
               <Button type="button" variant="outline" onClick={() => setModalOpen(false)} disabled={saving}>
                 Cancel
               </Button>

@@ -70,11 +70,6 @@ export function Footer() {
                 </a>
               </li>
               <li>
-                <a href="#how-it-works" className="hover:text-[#93A8FF] transition-colors">
-                  How It Works
-                </a>
-              </li>
-              <li>
                 <a href="#integrations" className="hover:text-[#93A8FF] transition-colors">
                   Integrations
                 </a>

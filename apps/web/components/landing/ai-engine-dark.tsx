@@ -117,7 +117,7 @@ export function AiEngineDark() {
     <section
       ref={sectionRef}
       id="workflow"
-      className="relative overflow-hidden bg-[#0C132E] text-white py-24 sm:py-32"
+      className="relative scroll-mt-16 overflow-hidden bg-[#0C132E] text-white py-24 sm:py-32"
     >
       {/* Subtle Warm Blush Radial Light */}
       <div

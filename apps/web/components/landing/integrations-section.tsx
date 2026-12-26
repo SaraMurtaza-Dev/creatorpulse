@@ -90,7 +90,7 @@ export function IntegrationsSection() {
     <section
       ref={sectionRef}
       id="integrations"
-      className="bg-white py-24 sm:py-28 border-t border-stone-200/80"
+      className="scroll-mt-16 bg-[#FAF8F2] py-24 sm:py-28 border-t border-stone-200/80"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         {/* Centered Hub Emblem + Stem */}

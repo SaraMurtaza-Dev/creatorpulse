@@ -53,35 +53,34 @@ export function Sidebar() {
     return (
         <motion.aside
             initial={false}
-            animate={{ width: isCollapsed ? "110px" : "280px" }}
-            transition={{ type: "spring", stiffness: 300, damping: 30 }}
+            animate={{ width: isCollapsed ? "80px" : "256px" }}
+            transition={{ type: "spring", stiffness: 320, damping: 32 }}
             className={cn(
-                "relative h-screen bg-card/40 backdrop-blur-3xl border-r border-border/10 flex flex-col z-[100] shadow-md",
+                "relative h-screen bg-card/85 backdrop-blur-xl border-r border-border flex flex-col z-[100] shrink-0",
                 "hidden lg:flex"
             )}
         >
-            {/* Content Wrapper for clipping text during animation */}
+            {/* Content Wrapper */}
             <div className="flex-1 flex flex-col overflow-hidden">
                 {/* Logo Section */}
-                <div className="px-8 py-10 mb-2 overflow-hidden">
-                    <Link href="/dashboard" className="flex items-center gap-4 group">
-                        <div className="relative shrink-0 transition-transform duration-500">
-                            <div className="w-12 h-12 bg-primary/5 rounded-2xl flex items-center justify-center shadow-md overflow-hidden relative p-1 border border-primary/10">
-                                <Logo className="w-full h-full" />
-                            </div>
-                            <div className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full border-2 border-card shadow-sm animate-pulse" />
+                <div className={cn("h-20 border-b border-border/60 flex items-center shrink-0", isCollapsed ? "justify-center px-3" : "px-5")}>
+                    <Link href="/dashboard/targeting" className="flex items-center gap-3 group min-w-0">
+                        <div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center shrink-0 p-1 border border-primary/15 shadow-xs">
+                            <Logo className="w-full h-full" />
                         </div>
-                        <AnimatePresence>
+                        <AnimatePresence initial={false}>
                             {!isCollapsed && (
                                 <motion.div
-                                    initial={{ opacity: 0, x: -20 }}
+                                    initial={{ opacity: 0, x: -8 }}
                                     animate={{ opacity: 1, x: 0 }}
-                                    exit={{ opacity: 0, x: -20, transition: { duration: 0.1 } }}
-                                    transition={{ delay: 0.2, duration: 0.4 }}
-                                    className="flex flex-col whitespace-nowrap"
+                                    exit={{ opacity: 0, x: -8, transition: { duration: 0.1 } }}
+                                    transition={{ duration: 0.2 }}
+                                    className="flex flex-col min-w-0"
                                 >
-                                    <span className="font-black text-xl tracking-tighter text-foreground italic leading-none">CreatorPulse AI</span>
-                                    <span className="text-[9px] font-black text-primary uppercase tracking-[0.3em] mt-1 italic opacity-60">
+                                    <span className="font-bold text-[17px] tracking-tight text-foreground leading-tight truncate">
+                                        CreatorPulse AI
+                                    </span>
+                                    <span className="text-[11px] font-medium text-primary/80 tracking-wide mt-0.5 truncate">
                                         {isAdmin ? "System Admin" : "Campaign Manager"}
                                     </span>
                                 </motion.div>
@@ -91,35 +90,41 @@ export function Sidebar() {
                 </div>
 
                 {/* Navigation Items */}
-                <div className="flex-1 px-4 space-y-2 overflow-y-auto no-scrollbar">
+                <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto no-scrollbar">
                     {navItems.map((item) => {
                         const isActive = pathname === item.href;
                         const Icon = item.icon;
 
                         return (
-                            <Link key={item.href} href={item.href}>
-                                <motion.div
-                                    whileHover={{ x: 4 }}
-                                    whileTap={{ scale: 0.98 }}
+                            <Link key={item.href} href={item.href} title={isCollapsed ? item.label : undefined}>
+                                <div
                                     className={cn(
-                                        "relative flex items-center gap-4 px-4 py-4 rounded-2xl transition-all duration-300 group cursor-pointer overflow-hidden",
+                                        "relative flex items-center rounded-xl transition-all duration-150 group cursor-pointer",
+                                        isCollapsed ? "justify-center px-0 py-2.5" : "gap-3 px-3.5 py-2.5",
                                         isActive
-                                            ? "bg-primary text-primary-foreground shadow-md shadow-primary/20"
-                                            : "text-muted-foreground/60 hover:bg-muted/40 hover:text-foreground"
+                                            ? "bg-primary text-primary-foreground shadow-sm"
+                                            : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
                                     )}
                                 >
-                                    <Icon className={cn(
-                                        "w-5 h-5 shrink-0 transition-transform duration-500",
-                                        isActive ? "text-primary-foreground scale-110" : "group-hover:text-primary group-hover:scale-110"
-                                    )} />
-                                    <AnimatePresence mode="wait">
+                                    <Icon
+                                        className={cn(
+                                            "w-[18px] h-[18px] shrink-0 transition-colors",
+                                            isActive
+                                                ? "text-primary-foreground"
+                                                : "text-muted-foreground group-hover:text-primary"
+                                        )}
+                                    />
+                                    <AnimatePresence initial={false}>
                                         {!isCollapsed && (
                                             <motion.span
-                                                initial={{ opacity: 0, x: -10 }}
-                                                animate={{ opacity: 1, x: 0 }}
-                                                exit={{ opacity: 0, x: -10, transition: { duration: 0.1 } }}
-                                                transition={{ delay: 0.3, duration: 0.3 }}
-                                                className="text-[13px] font-black italic tracking-tight whitespace-nowrap"
+                                                initial={{ opacity: 0 }}
+                                                animate={{ opacity: 1 }}
+                                                exit={{ opacity: 0, transition: { duration: 0.08 } }}
+                                                transition={{ duration: 0.15 }}
+                                                className={cn(
+                                                    "text-sm tracking-tight whitespace-nowrap truncate",
+                                                    isActive ? "font-semibold" : "font-medium"
+                                                )}
                                             >
                                                 {item.label}
                                             </motion.span>
@@ -127,65 +132,55 @@ export function Sidebar() {
                                     </AnimatePresence>
 
                                     {isActive && !isCollapsed && (
-                                        <div className="absolute left-[-10px] top-1/2 -translate-y-1/2 w-4 h-[60%] bg-white/20 blur-xl rounded-full" />
+                                        <span className="ml-auto w-1.5 h-1.5 rounded-full bg-primary-foreground/90 shrink-0" />
                                     )}
-
-                                    <AnimatePresence>
-                                        {isActive && !isCollapsed && (
-                                            <motion.div
-                                                layoutId="active-indicator"
-                                                className="absolute right-3 w-1.5 h-1.5 rounded-full bg-primary-foreground shadow-[0_0_10px_rgba(255,255,255,0.8)]"
-                                                initial={{ scale: 0 }}
-                                                animate={{ scale: 1 }}
-                                                exit={{ scale: 0 }}
-                                            />
-                                        )}
-                                    </AnimatePresence>
-                                </motion.div>
+                                </div>
                             </Link>
                         );
                     })}
-                </div>
+                </nav>
 
-                {/* Bottom Actions Cluster */}
-                <div className="p-6 mt-auto space-y-3">
-                    <div
+                {/* Bottom Actions */}
+                <div className="p-3 border-t border-border/60 mt-auto">
+                    <button
+                        type="button"
                         onClick={() => {
-                            // Clear token from local storage
                             localStorage.removeItem("token");
-                            // Clear token cookie
                             document.cookie = "token=; path=/; max-age=0; SameSite=Lax";
-                            // Redirect to login
                             window.location.href = "/login";
                         }}
+                        title={isCollapsed ? "Log Out" : undefined}
                         className={cn(
-                            "flex items-center gap-4 px-4 py-3.5 rounded-2xl text-red-500/40 hover:text-red-500 hover:bg-red-500/5 transition-all cursor-pointer group whitespace-nowrap overflow-hidden"
-                        )}>
-                        <LogOut className="w-5 h-5 shrink-0 transition-transform group-hover:-translate-x-1" />
-                        <AnimatePresence>
+                            "w-full flex items-center rounded-xl text-muted-foreground hover:text-rose-600 hover:bg-rose-500/10 transition-colors cursor-pointer group",
+                            isCollapsed ? "justify-center px-0 py-2.5" : "gap-3 px-3.5 py-2.5"
+                        )}
+                    >
+                        <LogOut className="w-[18px] h-[18px] shrink-0" />
+                        <AnimatePresence initial={false}>
                             {!isCollapsed && (
                                 <motion.span
-                                    initial={{ opacity: 0, x: -10 }}
-                                    animate={{ opacity: 1, x: 0 }}
-                                    exit={{ opacity: 0, x: -10, transition: { duration: 0.1 } }}
-                                    transition={{ delay: 0.3, duration: 0.3 }}
-                                    className="text-[13px] font-black italic tracking-tight"
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    exit={{ opacity: 0, transition: { duration: 0.08 } }}
+                                    transition={{ duration: 0.15 }}
+                                    className="text-sm font-medium tracking-tight whitespace-nowrap"
                                 >
                                     Log Out
                                 </motion.span>
                             )}
                         </AnimatePresence>
-                    </div>
+                    </button>
                 </div>
             </div>
 
-            {/* Collapse Mechanism - SITS OUTSIDE the clipping wrapper */}
+            {/* Collapse Toggle */}
             <button
+                type="button"
+                aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
                 onClick={() => setIsCollapsed(!isCollapsed)}
-                className="absolute -right-4 top-24 w-8 h-8 bg-background border border-border/40 rounded-xl flex items-center justify-center shadow-md hover:bg-primary hover:text-white transition-all z-[101] group"
+                className="absolute -right-3.5 top-6 w-7 h-7 bg-card border border-border rounded-full flex items-center justify-center shadow-sm text-muted-foreground hover:bg-primary hover:text-primary-foreground hover:border-primary transition-colors z-[101]"
             >
-                {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-                <div className="absolute inset-0 bg-primary/10 blur-xl scale-0 group-hover:scale-150 transition-transform duration-500 -z-10" />
+                {isCollapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
             </button>
         </motion.aside>
     );

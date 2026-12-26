@@ -131,65 +131,32 @@ export function Hero() {
     <section
       ref={heroRef}
       id="creators"
-      className="relative overflow-hidden bg-[#F3F0E6] pt-20 pb-24 sm:pt-28 sm:pb-32"
+      className="relative flex min-h-[calc(100vh-4rem)] flex-col justify-center overflow-hidden bg-[#F3F0E6] py-16 sm:py-20"
     >
       {/* Architectural 1px vertical framing hairlines */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-6xl border-x border-stone-200/60"
+        className="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-6xl border-x border-stone-300/45"
       />
 
-      {/* Swiss Editorial Fine Grid Background */}
+      {/* Crisp Swiss Fine Grid Background (softly vignetted) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(30,55,204,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(30,55,204,0.06)_1px,transparent_1px)] bg-[size:56px_56px] [mask-image:radial-gradient(ellipse_80%_68%_at_50%_40%,#000_40%,transparent_100%)]"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(30,55,204,0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgba(30,55,204,0.05)_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:radial-gradient(ellipse_75%_65%_at_50%_45%,#000_35%,transparent_100%)]"
       />
 
-      {/* GSAP Flowing Silk Cobalt Waves Layer */}
+      {/* Luminous Royal Cobalt & Warm Ivory Atmospheric Glow Layer (GSAP Parallax) */}
       <div
         ref={parallaxRef}
         aria-hidden="true"
         className="hero-ambient-layer pointer-events-none absolute inset-0 overflow-hidden"
       >
-        <svg
-          viewBox="0 0 1440 640"
-          fill="none"
-          className="absolute inset-0 h-full w-full"
-          preserveAspectRatio="none"
-        >
-          <defs>
-            <linearGradient id="cobaltSilkGrad" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#1E37CC" stopOpacity="0" />
-              <stop offset="50%" stopColor="#1E37CC" stopOpacity="0.16" />
-              <stop offset="100%" stopColor="#1E37CC" stopOpacity="0" />
-            </linearGradient>
-            <linearGradient id="cobaltRibbonFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#1E37CC" stopOpacity="0.07" />
-              <stop offset="100%" stopColor="#F3F0E6" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-
-          <g className="bg-silk-1">
-            <path
-              d="M -80 430 C 260 310, 520 510, 860 390 C 1120 298, 1310 380, 1520 320 L 1520 660 L -80 660 Z"
-              fill="url(#cobaltRibbonFill)"
-            />
-            <path
-              d="M -80 430 C 260 310, 520 510, 860 390 C 1120 298, 1310 380, 1520 320"
-              stroke="url(#cobaltSilkGrad)"
-              strokeWidth="2"
-            />
-          </g>
-
-          <g className="bg-silk-2">
-            <path
-              d="M -80 180 C 310 270, 620 90, 980 205 C 1220 280, 1360 190, 1520 220"
-              stroke="url(#cobaltSilkGrad)"
-              strokeWidth="1.5"
-              strokeDasharray="6 8"
-            />
-          </g>
-        </svg>
+        {/* Top-center airy cobalt glow behind headline */}
+        <div className="bg-silk-1 absolute -top-24 left-1/2 -translate-x-1/2 h-[420px] w-[720px] rounded-full bg-[radial-gradient(circle,rgba(30,55,204,0.13)_0%,rgba(30,55,204,0.04)_45%,transparent_72%)] blur-2xl" />
+        {/* Soft opposing cobalt-indigo accent orb on lower right */}
+        <div className="bg-silk-2 absolute -bottom-28 right-[12%] h-[340px] w-[480px] rounded-full bg-[radial-gradient(circle,rgba(30,55,204,0.09)_0%,rgba(30,55,204,0.02)_50%,transparent_72%)] blur-3xl" />
+        {/* Subtle warm ivory highlight on lower left for editorial depth */}
+        <div className="absolute -bottom-20 left-[10%] h-[300px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(255,253,247,0.95)_0%,transparent_70%)] blur-2xl" />
       </div>
 
       {/* Foreground Hero Content */}

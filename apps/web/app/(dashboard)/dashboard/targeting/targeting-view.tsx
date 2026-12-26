@@ -502,84 +502,84 @@ export default function TargetingClientPage() {
             </div>
           </div>
 
-          {/* Row 2: Niche, Country, Follower Range, Min Engagement %, Min Brand-Fit */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            {/* Niche */}
-            <select
-              aria-label="Filter by niche"
-              value={niche}
-              onChange={(e) => {
-                setNiche(e.target.value);
-                setOffset(0);
-              }}
-              className="h-9 rounded-md border border-input bg-background px-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary/30"
-            >
-              <option value="">All Niches</option>
-              {(data?.facets.niches || []).map((n) => (
-                <option key={n} value={n}>
-                  {n}
-                </option>
-              ))}
-            </select>
+          {/* Row 2: Niche, Country, Follower Range, Min Engagement %, Min Brand-Fit + Apply */}
+          <div className="flex flex-col xl:flex-row xl:items-center gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 flex-1 min-w-0">
+              {/* Niche */}
+              <select
+                aria-label="Filter by niche"
+                value={niche}
+                onChange={(e) => {
+                  setNiche(e.target.value);
+                  setOffset(0);
+                }}
+                className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary/30"
+              >
+                <option value="">All Niches</option>
+                {(data?.facets.niches || []).map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
 
-            {/* Country */}
-            <select
-              aria-label="Filter by country"
-              value={country}
-              onChange={(e) => {
-                setCountry(e.target.value);
-                setOffset(0);
-              }}
-              className="h-9 rounded-md border border-input bg-background px-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary/30"
-            >
-              <option value="">All Countries</option>
-              {(data?.facets.countries || []).map((ct) => (
-                <option key={ct} value={ct}>
-                  {ct}
-                </option>
-              ))}
-            </select>
+              {/* Country */}
+              <select
+                aria-label="Filter by country"
+                value={country}
+                onChange={(e) => {
+                  setCountry(e.target.value);
+                  setOffset(0);
+                }}
+                className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary/30"
+              >
+                <option value="">All Countries</option>
+                {(data?.facets.countries || []).map((ct) => (
+                  <option key={ct} value={ct}>
+                    {ct}
+                  </option>
+                ))}
+              </select>
 
-            {/* Min Followers */}
-            <Input
-              type="number"
-              min={0}
-              placeholder="Min Followers"
-              value={minFollowers}
-              onChange={(e) => setMinFollowers(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && runSearch(0)}
-              className="h-9 text-xs bg-background"
-              aria-label="Minimum followers"
-            />
+              {/* Min Followers */}
+              <Input
+                type="number"
+                min={0}
+                placeholder="Min Followers"
+                value={minFollowers}
+                onChange={(e) => setMinFollowers(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && runSearch(0)}
+                className="h-9 w-full min-w-0 text-xs bg-background"
+                aria-label="Minimum followers"
+              />
 
-            {/* Max Followers */}
-            <Input
-              type="number"
-              min={0}
-              placeholder="Max Followers"
-              value={maxFollowers}
-              onChange={(e) => setMaxFollowers(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && runSearch(0)}
-              className="h-9 text-xs bg-background"
-              aria-label="Maximum followers"
-            />
+              {/* Max Followers */}
+              <Input
+                type="number"
+                min={0}
+                placeholder="Max Followers"
+                value={maxFollowers}
+                onChange={(e) => setMaxFollowers(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && runSearch(0)}
+                className="h-9 w-full min-w-0 text-xs bg-background"
+                aria-label="Maximum followers"
+              />
 
-            {/* Min Engagement % */}
-            <Input
-              type="number"
-              min={0}
-              max={100}
-              step="0.5"
-              placeholder="Min ER % (e.g. 3.5)"
-              value={minEngagement}
-              onChange={(e) => setMinEngagement(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && runSearch(0)}
-              className="h-9 text-xs bg-background"
-              aria-label="Minimum engagement rate"
-            />
+              {/* Min Engagement % */}
+              <Input
+                type="number"
+                min={0}
+                max={100}
+                step="0.5"
+                placeholder="Min ER %"
+                value={minEngagement}
+                onChange={(e) => setMinEngagement(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && runSearch(0)}
+                className="h-9 w-full min-w-0 text-xs bg-background"
+                aria-label="Minimum engagement rate"
+              />
 
-            {/* Min Brand-Fit Score */}
-            <div className="flex gap-1.5">
+              {/* Min Brand-Fit Score */}
               <select
                 aria-label="Minimum AI Brand-Fit Score"
                 value={minBrandFit}
@@ -587,24 +587,25 @@ export default function TargetingClientPage() {
                   setMinBrandFit(e.target.value);
                   setOffset(0);
                 }}
-                className="h-9 flex-1 rounded-md border border-input bg-background px-2 text-xs focus:outline-none focus:ring-2 focus:ring-primary/30"
+                className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary/30"
               >
                 <option value="">Any Brand-Fit</option>
                 <option value="60">Brand-Fit ≥ 60%</option>
                 <option value="75">Brand-Fit ≥ 75%</option>
                 <option value="85">Brand-Fit ≥ 85%</option>
               </select>
-              <Button
-                size="sm"
-                onClick={() => {
-                  setOffset(0);
-                  runSearch(0);
-                }}
-                className="h-9 px-3 bg-primary hover:bg-primary/90 text-primary-foreground text-xs"
-              >
-                Apply
-              </Button>
             </div>
+
+            <Button
+              size="sm"
+              onClick={() => {
+                setOffset(0);
+                runSearch(0);
+              }}
+              className="h-9 px-5 shrink-0 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold xl:w-auto self-end xl:self-auto"
+            >
+              Apply Filters
+            </Button>
           </div>
         </CardContent>
       </Card>

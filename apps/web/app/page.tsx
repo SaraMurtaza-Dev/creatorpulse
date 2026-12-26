@@ -1,7 +1,6 @@
 import { Navbar } from "@/components/landing/navbar";
 import { Hero } from "@/components/landing/hero";
 import { FeaturesSection } from "@/components/landing/features-section";
-import { LifecycleBento } from "@/components/landing/lifecycle-bento";
 import { IntegrationsSection } from "@/components/landing/integrations-section";
 import { AiEngineDark } from "@/components/landing/ai-engine-dark";
 import { GovernanceStrip } from "@/components/landing/governance-strip";
@@ -32,7 +31,6 @@ export default function LandingPage() {
       <main className="flex-1">
         <Hero />
         <FeaturesSection />
-        <LifecycleBento />
         <IntegrationsSection />
         <AiEngineDark />
         <GovernanceStrip />

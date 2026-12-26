@@ -33,8 +33,18 @@ export function Header() {
             return "Overview";
         }
         const lastSegment = segments[segments.length - 1];
-        // Special case for ICP & Targeting
-        if (lastSegment === 'targeting') return "ICP & Targeting";
+        const routeLabels: Record<string, string> = {
+            targeting: "Discovery Hub",
+            campaigns: "Campaigns",
+            outreach: "Outreach Queue",
+            inbox: "Inbox & Triage",
+            analytics: "Analytics",
+            users: "User Management",
+            import: "Import CSV",
+            "audit-logs": "Audit Logs",
+            settings: "Settings",
+        };
+        if (routeLabels[lastSegment]) return routeLabels[lastSegment];
         return lastSegment.charAt(0).toUpperCase() + lastSegment.slice(1);
     };
 
@@ -73,8 +83,8 @@ export function Header() {
             {/* Breadcrumbs */}
             <div className="hidden sm:flex items-center gap-2">
                 <span className="text-sm font-medium text-muted-foreground">Dashboard</span>
-                <span className="text-muted-foreground/30 font-light">/</span>
-                <span className="text-sm font-black italic tracking-tight text-foreground">{pageName}</span>
+                <span className="text-muted-foreground/40 font-light">/</span>
+                <span className="text-sm font-semibold tracking-tight text-foreground">{pageName}</span>
             </div>
 
 
