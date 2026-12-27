@@ -2,7 +2,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * CreatorPulse AI Brand Emblem:
- * Royal Cobalt (#1E37CC) editorial tile with warm cream (#F3F0E6) "C" arc & luminous pulse wave.
+ * Crisp Swiss-editorial radial pulse starburst in Royal Cobalt (#1E37CC) & Periwinkle (#5E7BFF).
+ * Designed to scale cleanly from 20px favicons to monumental footer marks on light or dark surfaces.
  */
 export function Logo({ className }: { className?: string }) {
   return (
@@ -13,21 +14,52 @@ export function Logo({ className }: { className?: string }) {
       aria-label="CreatorPulse AI Logo"
       className={cn("w-full h-full", className)}
     >
-      <rect x="4" y="4" width="56" height="56" rx="16" fill="#1E37CC" />
-      <path
-        d="M42.5 21.5C39.8 18.7 36.1 17 32 17C23.7 17 17 23.7 17 32C17 40.3 23.7 47 32 47C36.4 47 40.3 45.1 43 42.1"
-        stroke="#F3F0E6"
-        strokeWidth="4.2"
-        strokeLinecap="round"
+      {/* 4 Primary Cardinal Pulse Rays (Royal Cobalt) */}
+      <rect x="28.5" y="4" width="7" height="19" rx="3.5" fill="#1E37CC" />
+      <rect x="28.5" y="41" width="7" height="19" rx="3.5" fill="#1E37CC" />
+      <rect x="4" y="28.5" width="19" height="7" rx="3.5" fill="#1E37CC" />
+      <rect x="41" y="28.5" width="19" height="7" rx="3.5" fill="#1E37CC" />
+
+      {/* 4 Secondary Diagonal Signal Rays (Kinetic Offset + Soft Cobalt) */}
+      <rect
+        x="29"
+        y="7.5"
+        width="6"
+        height="15.5"
+        rx="3"
+        fill="#4E6BFF"
+        transform="rotate(45 32 32)"
       />
-      <path
-        d="M23.5 33H28L31 25.5L35 37.5L38 31H44.5"
-        stroke="#93A8FF"
-        strokeWidth="3.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+      <rect
+        x="29"
+        y="41"
+        width="6"
+        height="15.5"
+        rx="3"
+        fill="#4E6BFF"
+        transform="rotate(45 32 32)"
       />
-      <circle cx="46.5" cy="31" r="3.2" fill="#F3F0E6" />
+      <rect
+        x="7.5"
+        y="29"
+        width="15.5"
+        height="6"
+        rx="3"
+        fill="#4E6BFF"
+        transform="rotate(45 32 32)"
+      />
+      <rect
+        x="41"
+        y="29"
+        width="15.5"
+        height="6"
+        rx="3"
+        fill="#4E6BFF"
+        transform="rotate(45 32 32)"
+      />
+
+      {/* Precision Center Pulse Core */}
+      <circle cx="32" cy="32" r="5.5" fill="#1E37CC" />
     </svg>
   );
 }

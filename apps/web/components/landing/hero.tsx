@@ -1,318 +1,303 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
-import { ChevronRight, Search, Sparkles, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Sparkles } from "lucide-react";
 
-const BOTTOM_PILLARS = [
-  {
-    href: "#suite",
-    icon: Search,
-    title: "MULTI-PLATFORM DISCOVERY",
-    body: "Filter 2,100+ YouTube, Instagram & TikTok creators by niche and ER% in under 2ms.",
-  },
-  {
-    href: "#benefits",
-    icon: Sparkles,
-    title: "HONEST AI BRAND-FIT",
-    body: "Transparent 0–100% alignment scores grounded in real recent creator videos.",
-  },
-  {
-    href: "#workflow",
-    icon: ShieldCheck,
-    title: "YOU APPROVE EVERY SEND",
-    body: "Personal 3-step cold email sequences staged for human approval with 1-click unsubscribe.",
-  },
+const TRUST_LOGOS = [
+  "YouTube Data API v3",
+  "Instagram CSV",
+  "TikTok CSV",
+  "OpenAI Brand-Fit",
+  "SMTP & Sandbox",
+  "PDF & CSV Reports",
+];
+
+const RADAR_NODES = [
+  { id: 0, x: 14, y: 20, label: "ENRICHING YOUTUBE\nCHANNELS" },
+  { id: 1, x: 56, y: 17, label: "VERIFYING CREATOR\nBUSINESS EMAILS" },
+  { id: 2, x: 30, y: 51, label: "SCORING AI\nBRAND-FIT (94%)" },
+  { id: 3, x: 84, y: 50, label: "FILTERING NICHE\n& LOCATION" },
+  { id: 4, x: 14, y: 80, label: "FETCHING RECENT\nVIDEO METRICS" },
+  { id: 5, x: 67, y: 81, label: "DRAFTING 3-STEP\nOUTREACH" },
 ];
 
 export function Hero() {
+  const router = useRouter();
   const heroRef = useRef<HTMLElement>(null);
-  const artRef = useRef<HTMLDivElement>(null);
+  const sparkRef = useRef<HTMLDivElement>(null);
+  const [mode, setMode] = useState<"free" | "sandbox">("free");
+  const [email, setEmail] = useState("");
+  const [activeNode, setActiveNode] = useState(2);
 
   useEffect(() => {
     const ctx = gsap.context(() => {
-      const tl = gsap.timeline({
-        defaults: { ease: "power3.out", clearProps: "transform,opacity" },
-      });
+      gsap.fromTo(
+        ".apollo-hero-in",
+        { y: 18, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.65,
+          stagger: 0.08,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+        }
+      );
 
-      tl.fromTo(
-        ".partify-text-in",
-        { y: 24, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.7, stagger: 0.08 },
-        0.05
-      )
-        .fromTo(
-          ".partify-cluster",
-          { scale: 0.86, opacity: 0, transformOrigin: "center center" },
-          { scale: 1, opacity: 1, duration: 0.85, stagger: 0.1, ease: "back.out(1.25)" },
-          0.18
-        )
-        .fromTo(
-          ".partify-strip-item",
-          { y: 14, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.55, stagger: 0.08 },
-          0.48
-        );
-
-      // Gentle floating motion on the cobalt & periwinkle clusters
-      gsap.to(".cluster-float-a", {
-        y: -7,
-        x: 4,
-        duration: 4.4,
+      // Dreamy flowing aurora mesh motion in our Cream + Cobalt + Periwinkle palette
+      gsap.to(".mesh-blob-1", {
+        x: 45,
+        y: -25,
+        scale: 1.12,
+        duration: 7,
         repeat: -1,
         yoyo: true,
         ease: "sine.inOut",
       });
-      gsap.to(".cluster-float-b", {
-        y: 6,
-        x: -5,
-        duration: 5.2,
+      gsap.to(".mesh-blob-2", {
+        x: -40,
+        y: 30,
+        scale: 1.08,
+        duration: 8.5,
         repeat: -1,
         yoyo: true,
         ease: "sine.inOut",
       });
-      gsap.to(".inline-spark-mark", {
-        rotate: 6,
-        y: -3,
-        duration: 3.2,
+      gsap.to(".mesh-blob-3", {
+        x: 30,
+        y: 22,
+        duration: 9.5,
         repeat: -1,
         yoyo: true,
         ease: "sine.inOut",
       });
-
-      // Subtle GSAP mouse parallax on the geometric right artwork
-      if (artRef.current && heroRef.current) {
-        const xTo = gsap.quickTo(artRef.current, "x", { duration: 0.9, ease: "power3.out" });
-        const yTo = gsap.quickTo(artRef.current, "y", { duration: 0.9, ease: "power3.out" });
-
-        const onMove = (e: MouseEvent) => {
-          const rect = heroRef.current?.getBoundingClientRect();
-          if (!rect) return;
-          const rx = (e.clientX - rect.left) / rect.width - 0.5;
-          const ry = (e.clientY - rect.top) / rect.height - 0.5;
-          xTo(rx * 18);
-          yTo(ry * 14);
-        };
-
-        heroRef.current.addEventListener("mousemove", onMove);
-        return () => heroRef.current?.removeEventListener("mousemove", onMove);
-      }
     }, heroRef);
-
     return () => ctx.revert();
   }, []);
+
+  // Cycle active radar node & glide the Royal Cobalt sparkle cursor to it
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setActiveNode((prev) => (prev + 1) % RADAR_NODES.length);
+    }, 2400);
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    const spark = sparkRef.current;
+    if (!spark) return;
+    const target = RADAR_NODES[activeNode];
+    gsap.to(spark, {
+      left: `${target.x}%`,
+      top: `${target.y}%`,
+      duration: 1.05,
+      ease: "power3.inOut",
+    });
+  }, [activeNode]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = email.trim();
+    router.push(cleaned ? `/signup?email=${encodeURIComponent(cleaned)}` : "/signup");
+  };
 
   return (
     <section
       ref={heroRef}
       id="creators"
-      className="relative flex min-h-[calc(100vh-4rem)] flex-col justify-between overflow-hidden bg-[#F3F0E6]"
+      className="bg-[#EAE6DA] px-3 sm:px-5 lg:px-6 pb-4"
     >
-      {/* Main Split Stage */}
-      <div className="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6 lg:px-8 flex items-center py-12 sm:py-16">
-        <div className="grid w-full items-center gap-10 lg:grid-cols-12">
-          {/* LEFT COLUMN (6 cols): Monumental Left-Aligned Headline with Signature Connected Pill Highlights */}
-          <div className="lg:col-span-6 space-y-6">
-            <h1 className="partify-text-in text-4xl sm:text-5xl lg:text-6xl font-normal tracking-tight leading-[1.16] text-[#0C132E]">
-              <span className="block">Discover the joy of</span>
+      {/* Crisp Framed Editorial Ivory Sheet */}
+      <div className="mx-auto max-w-7xl rounded-2xl bg-[#FDFCF8] border border-[#E0DBD0] px-4 sm:px-8 lg:px-12 pt-14 sm:pt-18 pb-10 shadow-[0_8px_30px_-20px_rgba(12,19,46,0.12)]">
+        <div className="mx-auto max-w-2xl text-center">
+          {/* Monumental Editorial Serif Headline */}
+          <h1 className="apollo-hero-in font-serif text-4xl sm:text-6xl lg:text-[64px] font-normal tracking-[-0.03em] leading-[1.04] text-[#0C132E]">
+            Grow partnerships with one connected creator system
+          </h1>
 
-              <span className="block mt-1.5">
-                <span
-                  style={{ backgroundColor: "#D8E0FF" }}
-                  className="inline-block rounded-2xl px-4 py-0.5 text-[#0C132E] font-medium"
-                >
-                  effortless
-                </span>{" "}
-                creator
-              </span>
+          <p className="apollo-hero-in mt-5 text-sm sm:text-base leading-relaxed text-[#4A5268] max-w-lg mx-auto">
+            Spend more time partnering, not managing tools — with the AI system built for YouTube,
+            Instagram, and TikTok creator discovery and outreach.
+          </p>
 
-              <span className="block mt-1.5">
-                sourcing{" "}
-                <span
-                  style={{ backgroundColor: "#D8E0FF" }}
-                  className="inline-block rounded-2xl px-4 py-0.5 text-[#1E37CC] font-medium"
-                >
-                  with CreatorPulse.
-                </span>
-              </span>
-            </h1>
-
-            <p className="partify-text-in max-w-md text-sm sm:text-base leading-relaxed text-[#0C132E]/65">
-              CreatorPulse AI is ready to transform how your brand discovers creators, scores
-              real Brand-Fit, and launches personal outreach you approve first.
-            </p>
-          </div>
-
-          {/* RIGHT COLUMN (6 cols): Ultra-Crisp Architectural Connected-Node Mosaic + Live CreatorPulse Micro-Signals */}
-          <div className="lg:col-span-6 flex items-center justify-center lg:justify-end">
-            <div ref={artRef} className="relative w-full max-w-[500px] aspect-[1.06/1] select-none">
-              <svg
-                viewBox="0 0 520 490"
-                fill="none"
-                className="h-full w-full overflow-visible"
-                aria-hidden="true"
-              >
-                <defs>
-                  <linearGradient id="cpCobaltMain" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#2D4BFF" />
-                    <stop offset="100%" stopColor="#1E37CC" />
-                  </linearGradient>
-                  <linearGradient id="cpPeriwinkle" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#B4C3FF" />
-                    <stop offset="100%" stopColor="#7C94FF" />
-                  </linearGradient>
-                  <linearGradient id="cpNavyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#182352" />
-                    <stop offset="100%" stopColor="#0C132E" />
-                  </linearGradient>
-                  <filter id="cpSoftShadow" x="-15%" y="-15%" width="130%" height="140%">
-                    <feDropShadow dx="0" dy="14" stdDeviation="14" floodColor="#0C132E" floodOpacity="0.14" />
-                  </filter>
-                  <filter id="cpCobaltGlow" x="-20%" y="-20%" width="140%" height="150%">
-                    <feDropShadow dx="0" dy="16" stdDeviation="16" floodColor="#1E37CC" floodOpacity="0.28" />
-                  </filter>
-                </defs>
-
-                {/* 1. Architectural Swiss Dot-Matrix Grid */}
-                <g fill="#0C132E" fillOpacity="0.18">
-                  {Array.from({ length: 8 }).map((_, row) =>
-                    Array.from({ length: 8 }).map((__, col) => (
-                      <circle
-                        key={`${row}-${col}`}
-                        cx={46 + col * 60}
-                        cy={36 + row * 60}
-                        r="1.6"
-                      />
-                    ))
-                  )}
-                </g>
-
-                {/* 2. Precision Blueprint Orthogonal Connector Lines */}
-                <g stroke="#0C132E" strokeOpacity="0.12" strokeWidth="1.25" strokeDasharray="4 5">
-                  <path d="M 106 276 L 106 156 L 226 156" />
-                  <path d="M 346 96 L 406 96 L 406 216" />
-                  <path d="M 286 276 L 286 396 L 406 396" />
-                </g>
-
-                {/* 3. Subtle Technical Wireframe Framing Tiles */}
-                <rect
-                  x="76"
-                  y="66"
-                  width="120"
-                  height="120"
-                  rx="24"
-                  stroke="#0C132E"
-                  strokeOpacity="0.08"
-                  strokeWidth="1.2"
-                />
-                <rect
-                  x="256"
-                  y="306"
-                  width="120"
-                  height="120"
-                  rx="24"
-                  stroke="#0C132E"
-                  strokeOpacity="0.08"
-                  strokeWidth="1.2"
-                />
-
-                {/* 4. Crisp Structural Warm-Stone Architectural Tiles (Zero blur artifacts!) */}
-                <g className="partify-cluster">
-                  <rect x="64" y="216" width="144" height="84" rx="26" fill="#E6E1D3" />
-                  <rect x="136" y="156" width="84" height="144" rx="26" fill="#E6E1D3" />
-                  <rect x="256" y="126" width="144" height="84" rx="26" fill="#E6E1D3" />
-                  <rect x="316" y="126" width="84" height="154" rx="26" fill="#E6E1D3" />
-                  <rect x="256" y="296" width="84" height="144" rx="26" fill="#E6E1D3" />
-                  <rect x="256" y="356" width="144" height="84" rx="26" fill="#E6E1D3" />
-                </g>
-
-                {/* 5. Signature Royal Cobalt (#1E37CC) Interlocking Precision Cluster */}
-                <g className="partify-cluster cluster-float-a" filter="url(#cpCobaltGlow)">
-                  {/* Horizontal bridge bar */}
-                  <rect x="148" y="88" width="212" height="68" rx="24" fill="url(#cpCobaltMain)" />
-                  {/* Vertical cross tower */}
-                  <rect x="206" y="34" width="68" height="176" rx="24" fill="url(#cpCobaltMain)" />
-                  {/* Upper-right stepping stone */}
-                  <rect x="322" y="34" width="72" height="72" rx="24" fill="url(#cpCobaltMain)" />
-                  {/* Crisp inner cream aperture window */}
-                  <rect x="224" y="106" width="32" height="32" rx="10" fill="#F3F0E6" />
-                  {/* Specular highlight dots */}
-                  <circle cx="358" cy="70" r="6" fill="#FFFFFF" fillOpacity="0.35" />
-                </g>
-
-                {/* 6. Soft Periwinkle-Cobalt (#8EA4FF) Right Architectural Ribbon */}
-                <g className="partify-cluster cluster-float-b" filter="url(#cpSoftShadow)">
-                  <rect x="366" y="218" width="68" height="156" rx="24" fill="url(#cpPeriwinkle)" />
-                  <rect x="366" y="176" width="114" height="66" rx="22" fill="url(#cpPeriwinkle)" />
-                  <rect x="366" y="330" width="114" height="66" rx="22" fill="url(#cpPeriwinkle)" />
-                  {/* Subtle inner detail line */}
-                  <rect
-                    x="386"
-                    y="264"
-                    width="28"
-                    height="44"
-                    rx="10"
-                    fill="#FFFFFF"
-                    fillOpacity="0.32"
-                  />
-                </g>
-
-                {/* 7. Crisp Midnight Navy (#0C132E) Anchor Nodes */}
-                <g className="partify-cluster cluster-float-b" filter="url(#cpSoftShadow)">
-                  <rect x="236" y="256" width="64" height="64" rx="20" fill="url(#cpNavyGrad)" />
-                  <rect x="278" y="298" width="58" height="58" rx="18" fill="#3B5BFF" />
-                  <circle cx="268" cy="288" r="7" fill="#9EB0FF" />
-                </g>
-
-                {/* 8. Left Midnight Navy Precision Hub */}
-                <g className="partify-cluster cluster-float-a" filter="url(#cpSoftShadow)">
-                  <rect x="86" y="236" width="44" height="44" rx="14" fill="#0C132E" />
-                  <circle cx="108" cy="258" r="6.5" fill="#F3F0E6" />
-                </g>
-              </svg>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Bottom Anchored 4-Column Architectural Feature Strip (exact Partify bottom rail) */}
-      <div className="w-full border-t border-[#DFD9C9] bg-[#FAF8F2]/85 backdrop-blur-sm">
-        <div className="mx-auto max-w-6xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 divide-y sm:divide-y-0 sm:divide-x divide-[#DFD9C9]">
-          {/* Col 1: Solid Midnight Navy Pill CTA */}
-          <div className="partify-strip-item lg:col-span-3 flex items-center justify-center sm:justify-start px-6 py-6">
-            <Link
-              href="/signup"
-              className="inline-flex items-center justify-center rounded-full bg-[#0C132E] px-7 py-3 text-xs font-semibold uppercase tracking-[0.09em] text-white shadow-sm transition-all hover:bg-[#1E37CC]"
+          {/* Segmented Mode Toggle */}
+          <div className="apollo-hero-in mt-7 inline-flex w-full max-w-md rounded-xl border border-[#DFD9C9] bg-[#F3F0E6] p-1">
+            <button
+              type="button"
+              onClick={() => setMode("free")}
+              className={`flex-1 rounded-lg py-2.5 text-xs sm:text-sm font-medium transition-all cursor-pointer ${
+                mode === "free"
+                  ? "bg-[#0C132E] text-white shadow-xs"
+                  : "text-[#0C132E]/70 hover:text-[#0C132E]"
+              }`}
             >
-              Get Started
-            </Link>
+              Sign up for free
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("sandbox")}
+              className={`flex-1 rounded-lg py-2.5 text-xs sm:text-sm font-medium transition-all cursor-pointer ${
+                mode === "sandbox"
+                  ? "bg-[#0C132E] text-white shadow-xs"
+                  : "text-[#0C132E]/70 hover:text-[#0C132E]"
+              }`}
+            >
+              Try Sandbox Mode
+            </button>
           </div>
 
-          {/* Cols 2-4: 3 Crisp Technical Feature Pillars */}
-          {BOTTOM_PILLARS.map((pillar) => {
-            const Icon = pillar.icon;
+          {/* Quiet Compliance Pill */}
+          <div className="apollo-hero-in mt-4 flex justify-center">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F3F0E6] px-3 py-1 text-[11.5px] font-medium text-[#4A5268]">
+              <CheckCircle2 className="h-3.5 w-3.5 text-[#1E37CC]" />
+              {mode === "free"
+                ? "No credit card required"
+                : "Safe Test Mode · Zero external emails sent"}
+            </span>
+          </div>
+
+          {/* Inline Email Capture Form */}
+          <form
+            onSubmit={handleSubmit}
+            className="apollo-hero-in mt-4 mx-auto flex max-w-md flex-col sm:flex-row items-stretch sm:items-center gap-2.5"
+          >
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Enter work email"
+              aria-label="Work email"
+              className="h-11 flex-1 rounded-lg border border-[#D4CFC2] bg-white px-4 text-sm text-[#0C132E] placeholder:text-[#4A5268]/60 focus:border-[#1E37CC] focus:outline-none focus:ring-2 focus:ring-[#1E37CC]/15"
+            />
+            <button
+              type="submit"
+              className="h-11 shrink-0 rounded-lg bg-[#1E37CC] px-5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#162AA3] cursor-pointer"
+            >
+              {mode === "free" ? "Sign up for free" : "Launch Sandbox"}
+            </button>
+          </form>
+
+          <p className="apollo-hero-in mt-3.5 text-[11.5px] text-[#4A5268]">
+            Already have a workspace?{" "}
+            <Link
+              href="/login"
+              className="font-medium text-[#1E37CC] underline underline-offset-4 hover:text-[#162AA3]"
+            >
+              Log in here
+            </Link>
+          </p>
+        </div>
+
+        {/* LIVE IRIDESCENT COBALT/CREAM AI RADAR CANVAS (exact Apollo hero centerpiece in our color scheme) */}
+        <div className="apollo-hero-in relative mt-10 sm:mt-12 h-[320px] sm:h-[420px] w-full rounded-2xl overflow-hidden border border-[#DCE3FF] bg-[#EDF1FF] select-none">
+          {/* Flowing Luminous Mesh Blobs in Warm Cream + Sky Periwinkle + Royal Cobalt */}
+          <div
+            aria-hidden="true"
+            className="mesh-blob-1 pointer-events-none absolute -top-24 -left-16 h-[380px] w-[520px] rounded-full blur-[70px] opacity-80"
+            style={{
+              background:
+                "radial-gradient(circle, rgba(147,168,255,0.85) 0%, rgba(216,224,255,0.65) 50%, transparent 75%)",
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="mesh-blob-2 pointer-events-none absolute -top-16 right-[-6%] h-[400px] w-[540px] rounded-full blur-[75px] opacity-80"
+            style={{
+              background:
+                "radial-gradient(circle, rgba(30,55,204,0.34) 0%, rgba(124,148,255,0.5) 45%, rgba(243,240,230,0.6) 75%)",
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="mesh-blob-3 pointer-events-none absolute -bottom-24 left-[18%] h-[360px] w-[620px] rounded-full blur-[75px] opacity-90"
+            style={{
+              background:
+                "radial-gradient(circle, rgba(243,240,230,0.95) 0%, rgba(196,208,255,0.7) 50%, rgba(30,55,204,0.22) 85%)",
+            }}
+          />
+
+          {/* Soft Glass Veil */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-white/15 backdrop-blur-[2px]"
+          />
+
+          {/* Interactive Pulsing Concentric Radar Nodes */}
+          {RADAR_NODES.map((node) => {
+            const isActive = activeNode === node.id;
             return (
-              <a
-                key={pillar.title}
-                href={pillar.href}
-                className="partify-strip-item lg:col-span-3 group flex items-start gap-3.5 px-6 py-5 transition-colors hover:bg-white/80"
+              <button
+                key={node.id}
+                type="button"
+                onClick={() => setActiveNode(node.id)}
+                style={{ left: `${node.x}%`, top: `${node.y}%` }}
+                className="group absolute -translate-y-1/2 flex items-center gap-3.5 text-left cursor-pointer focus:outline-none"
               >
-                <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#DFD9C9] bg-white text-[#1E37CC] shadow-2xs transition-colors group-hover:bg-[#1E37CC] group-hover:text-white group-hover:border-[#1E37CC]">
-                  <Icon className="h-4 w-4" />
+                {/* Concentric Radar Rings */}
+                <span className="relative flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center">
+                  <span
+                    className={`absolute inset-0 rounded-full border transition-all duration-500 ${
+                      isActive
+                        ? "border-[#1E37CC]/55 scale-110"
+                        : "border-[#0C132E]/20 scale-95 group-hover:border-[#1E37CC]/40"
+                    }`}
+                  />
+                  <span
+                    className={`absolute inset-2 rounded-full border transition-all duration-500 ${
+                      isActive
+                        ? "border-[#1E37CC]/75 scale-105"
+                        : "border-[#0C132E]/15"
+                    }`}
+                  />
+                  <span
+                    className={`relative h-2.5 w-2.5 rounded-full transition-colors duration-300 ${
+                      isActive ? "bg-[#1E37CC] shadow-[0_0_12px_rgba(30,55,204,0.8)]" : "bg-[#0C132E]/75"
+                    }`}
+                  />
                 </span>
-                <div className="min-w-0">
-                  <p className="inline-flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#0C132E] group-hover:text-[#1E37CC] transition-colors">
-                    <span>{pillar.title}</span>
-                    <ChevronRight className="h-3 w-3 shrink-0 transition-transform group-hover:translate-x-0.5" />
-                  </p>
-                  <p className="mt-1 text-xs leading-relaxed text-[#0C132E]/60">
-                    {pillar.body}
-                  </p>
-                </div>
-              </a>
+
+                {/* Crisp Uppercase Technical Action Label */}
+                <span
+                  className={`whitespace-pre-line font-sans text-[10px] sm:text-xs font-medium tracking-[0.06em] uppercase leading-snug transition-all duration-500 ${
+                    isActive
+                      ? "text-[#0C132E] opacity-100"
+                      : "text-[#0C132E]/40 group-hover:text-[#0C132E]/75"
+                  }`}
+                >
+                  {node.label}
+                </span>
+              </button>
             );
           })}
+
+          {/* Gliding Royal Cobalt AI Sparkle Cursor */}
+          <div
+            ref={sparkRef}
+            style={{ left: "30%", top: "51%" }}
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-[#1E37CC] text-white shadow-[0_0_24px_rgba(30,55,204,0.65)] ring-4 ring-white/70"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+          </div>
+        </div>
+
+        {/* Quiet Platform Strip */}
+        <div className="mt-8 pt-7 border-t border-[#EAE6DA] text-center">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#4A5268]/70">
+            Connected across your entire creator stack
+          </p>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-x-8 gap-y-2.5">
+            {TRUST_LOGOS.map((item) => (
+              <span
+                key={item}
+                className="text-xs sm:text-sm font-semibold tracking-tight text-[#0C132E]/65"
+              >
+                {item}
+              </span>
+            ))}
+          </div>
         </div>
       </div>
     </section>
