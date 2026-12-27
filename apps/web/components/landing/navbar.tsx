@@ -7,9 +7,10 @@ import { Logo } from "@/components/dashboard/logo";
 import { cn } from "@/lib/utils";
 
 const navLinks = [
-  { label: "Features", href: "#features" },
-  { label: "Integrations", href: "#integrations" },
-  { label: "Workflow", href: "#workflow" },
+  { label: "Home", href: "#creators", active: true },
+  { label: "Suite", href: "#suite", active: false },
+  { label: "Benefits", href: "#benefits", active: false },
+  { label: "Workflow", href: "#workflow", active: false },
 ];
 
 export function Navbar() {
@@ -27,88 +28,102 @@ export function Navbar() {
       className={cn(
         "sticky top-0 z-50 w-full transition-all duration-300",
         scrolled
-          ? "bg-[#F3F0E6]/90 backdrop-blur-xl border-b border-stone-200/80"
-          : "bg-[#F3F0E6]/80 backdrop-blur-md border-b border-transparent"
+          ? "bg-[#F3F0E6]/92 backdrop-blur-xl border-b border-[#DFD9C9]"
+          : "bg-[#F3F0E6]/90 backdrop-blur-md border-b border-transparent"
       )}
     >
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        {/* Brand Emblem + Editorial Wordmark */}
+        {/* Left: Crisp Geometric Brand */}
         <Link
           href="/"
-          className="flex items-center gap-2.5 text-lg font-semibold tracking-[-0.03em] text-[#0C132E] hover:opacity-85 transition-opacity"
+          className="flex items-center gap-2.5 text-sm font-bold tracking-[0.08em] uppercase text-[#0C132E] hover:opacity-85 transition-opacity"
         >
-          <span className="h-8 w-8 shrink-0">
+          <span className="h-7 w-7 shrink-0">
             <Logo />
           </span>
           <span>
-            creatorpulse<span className="text-[#1E37CC]">.</span>
+            CREATORPULSE<span className="text-[#1E37CC]">.</span>
           </span>
         </Link>
 
-        {/* Quiet Centered Nav */}
-        <nav aria-label="Main navigation" className="hidden md:flex items-center gap-7">
+        {/* Center: Partify-Style Pill Navigation */}
+        <nav aria-label="Main navigation" className="hidden md:flex items-center gap-2">
           {navLinks.map((item) => (
             <a
               key={item.href}
               href={item.href}
-              className="text-[13.5px] font-medium text-stone-600 transition-colors hover:text-[#0C132E]"
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-all",
+                item.active
+                  ? "bg-white text-[#0C132E] shadow-2xs border border-[#DFD9C9]"
+                  : "text-[#0C132E]/70 hover:text-[#0C132E] hover:bg-white/70 border border-transparent"
+              )}
             >
+              <span
+                className={cn(
+                  "h-1.5 w-1.5 rounded-full",
+                  item.active ? "bg-[#1E37CC]" : "bg-[#0C132E]/20"
+                )}
+              />
               {item.label}
             </a>
           ))}
         </nav>
 
-        {/* Clean Right Actions */}
-        <div className="hidden md:flex items-center gap-4">
+        {/* Right: Sign In + Solid Midnight Navy Pill CTA */}
+        <div className="hidden md:flex items-center gap-3">
           <Link
             href="/login"
-            className="text-[13.5px] font-medium text-stone-600 transition-colors hover:text-[#0C132E]"
+            className="text-[12.5px] font-medium text-[#0C132E]/75 hover:text-[#0C132E] transition-colors px-2"
           >
             Sign in
           </Link>
           <Link
             href="/signup"
-            className="rounded-full bg-[#1E37CC] px-5 py-2 text-[13px] font-medium text-white transition-all hover:bg-[#162AA3]"
+            className="rounded-full bg-[#0C132E] px-5 py-2 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-white shadow-sm transition-all hover:bg-[#1E37CC]"
           >
-            Get started
+            Get Started
           </Link>
         </div>
 
         {/* Mobile Menu Button */}
         <button
           type="button"
+          aria-label="Toggle menu"
           onClick={() => setMobileOpen((v) => !v)}
-          aria-label="Toggle navigation menu"
-          className="inline-flex md:hidden h-9 w-9 items-center justify-center rounded-full border border-stone-200 text-stone-800"
+          className="md:hidden inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#DFD9C9] bg-white text-[#0C132E]"
         >
           {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
         </button>
       </div>
 
+      {/* Mobile Dropdown */}
       {mobileOpen && (
-        <div className="md:hidden border-t border-stone-200 bg-[#F3F0E6] px-4 py-4 space-y-2">
-          {navLinks.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              onClick={() => setMobileOpen(false)}
-              className="block rounded-xl px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-100"
-            >
-              {item.label}
-            </a>
-          ))}
-          <div className="pt-2 flex flex-col gap-2 border-t border-stone-200">
+        <div className="md:hidden border-t border-[#DFD9C9] bg-[#F3F0E6] px-4 py-4 space-y-3">
+          <div className="flex flex-col space-y-1.5">
+            {navLinks.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileOpen(false)}
+                className="rounded-full px-3.5 py-2 text-sm font-medium text-[#0C132E] hover:bg-white/80"
+              >
+                {item.label}
+              </a>
+            ))}
+          </div>
+          <div className="flex items-center gap-2 pt-2 border-t border-[#DFD9C9]">
             <Link
               href="/login"
-              className="w-full rounded-full border border-stone-300 px-4 py-2 text-center text-sm font-medium text-stone-800"
+              className="flex-1 text-center rounded-full border border-[#DFD9C9] bg-white py-2 text-xs font-semibold uppercase tracking-wider text-[#0C132E]"
             >
               Sign in
             </Link>
             <Link
               href="/signup"
-              className="w-full rounded-full bg-[#1E37CC] px-4 py-2 text-center text-sm font-medium text-white"
+              className="flex-1 text-center rounded-full bg-[#0C132E] py-2 text-xs font-semibold uppercase tracking-wider text-white"
             >
-              Get started
+              Get Started
             </Link>
           </div>
         </div>

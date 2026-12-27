@@ -65,13 +65,18 @@ export function Footer() {
             <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">Product</p>
             <ul className="space-y-2.5 text-sm text-stone-300">
               <li>
-                <a href="#features" className="hover:text-[#93A8FF] transition-colors">
-                  Features
+                <a href="#suite" className="hover:text-[#93A8FF] transition-colors">
+                  Suite
                 </a>
               </li>
               <li>
-                <a href="#integrations" className="hover:text-[#93A8FF] transition-colors">
-                  Integrations
+                <a href="#benefits" className="hover:text-[#93A8FF] transition-colors">
+                  Benefits
+                </a>
+              </li>
+              <li>
+                <a href="#metrics" className="hover:text-[#93A8FF] transition-colors">
+                  Metrics
                 </a>
               </li>
               <li>
