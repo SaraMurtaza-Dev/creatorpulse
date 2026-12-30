@@ -20,9 +20,11 @@ import { fetchUser } from "@/lib/api";
 
 export function Header() {
     const pathname = usePathname();
+    const [mounted, setMounted] = useState(false);
     const [user, setUser] = useState<{ full_name: string; email: string } | null>(null);
 
     useEffect(() => {
+        setMounted(true);
         fetchUser().then(setUser).catch(console.error);
     }, []);
 
@@ -104,34 +106,47 @@ export function Header() {
                 </Button>
 
                 <div className="flex items-center gap-2">
-
-
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <div className="flex items-center gap-3 pl-1 group cursor-pointer outline-none">
-                                <div className="flex flex-col items-end hidden sm:flex">
-                                    <span className="text-sm font-bold text-foreground leading-none">{user?.full_name || "Guest User"}</span>
-                                    <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-widest pt-1">Pro Account</span>
-                                </div>
-                                <div className="w-9 h-9 rounded-xl bg-muted border border-border flex items-center justify-center overflow-hidden transition-transform group-hover:scale-105">
-                                    <User className="w-5 h-5 text-muted-foreground" />
-                                </div>
+                    {mounted ? (
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <button
+                                    type="button"
+                                    className="flex items-center gap-3 pl-1 group cursor-pointer outline-none bg-transparent border-0 text-left"
+                                >
+                                    <div className="hidden sm:flex flex-col items-end">
+                                        <span className="text-sm font-bold text-foreground leading-none">{user?.full_name || "Guest User"}</span>
+                                        <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-widest pt-1">Pro Account</span>
+                                    </div>
+                                    <div className="w-9 h-9 rounded-xl bg-muted border border-border flex items-center justify-center overflow-hidden transition-transform group-hover:scale-105">
+                                        <User className="w-5 h-5 text-muted-foreground" />
+                                    </div>
+                                </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-48 bg-card border-border shadow-xl">
+                                <DropdownMenuItem
+                                    className="text-red-500/80 focus:text-red-500 focus:bg-red-500/10 cursor-pointer font-medium hover:text-red-500 transition-colors"
+                                    onClick={() => {
+                                        localStorage.removeItem("token");
+                                        document.cookie = "token=; path=/; max-age=0; SameSite=Lax";
+                                        window.location.href = "/login";
+                                    }}
+                                >
+                                    <LogOut className="mr-2 h-4 w-4" />
+                                    <span>Log out</span>
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    ) : (
+                        <div className="flex items-center gap-3 pl-1">
+                            <div className="hidden sm:flex flex-col items-end">
+                                <span className="text-sm font-bold text-foreground leading-none">Guest User</span>
+                                <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-widest pt-1">Pro Account</span>
                             </div>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-48 bg-card border-border shadow-xl">
-                            <DropdownMenuItem
-                                className="text-red-500/80 focus:text-red-500 focus:bg-red-500/10 cursor-pointer font-medium hover:text-red-500 transition-colors"
-                                onClick={() => {
-                                    localStorage.removeItem("token");
-                                    document.cookie = "token=; path=/; max-age=0; SameSite=Lax";
-                                    window.location.href = "/login";
-                                }}
-                            >
-                                <LogOut className="mr-2 h-4 w-4" />
-                                <span>Log out</span>
-                            </DropdownMenuItem>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
+                            <div className="w-9 h-9 rounded-xl bg-muted border border-border flex items-center justify-center overflow-hidden">
+                                <User className="w-5 h-5 text-muted-foreground" />
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
 

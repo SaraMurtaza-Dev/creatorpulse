@@ -265,20 +265,20 @@ export default function InboxClientPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-5">
+    <div className="w-full space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="min-w-0 flex-1">
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2.5">
-            <Inbox className="w-7 h-7 text-primary" />
+            <Inbox className="w-7 h-7 text-primary shrink-0" />
             Autonomous Reply Triage &amp; CRM Pipeline
           </h1>
-          <p className="text-muted-foreground mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             NLP classifies incoming replies by Sentiment &amp; Intent, updates CRM stages automatically, flags low-confidence threads, and drafts smart replies.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <Button
             onClick={() => setSimOpen(true)}
             disabled={selectedCampaignId === "" || campaignCreators.length === 0}

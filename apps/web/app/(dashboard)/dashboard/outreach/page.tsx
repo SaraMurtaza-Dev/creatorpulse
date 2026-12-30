@@ -229,20 +229,20 @@ export default function OutreachQueuePage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <div className="w-full space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="min-w-0 flex-1">
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2.5">
-            <Send className="w-7 h-7 text-primary" />
+            <Send className="w-7 h-7 text-primary shrink-0" />
             AI Outreach Queue &amp; Sequence Editor
           </h1>
-          <p className="text-muted-foreground mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Generate personalized 3-step cold email sequences (Initial Pitch, Value Follow-Up, Final Bump) staged in Pending Approval with 1-click unsubscribe compliance.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 bg-card border border-border rounded-xl px-3.5 py-2 shadow-sm">
+        <div className="flex items-center gap-2.5 bg-card border border-border rounded-xl px-3.5 py-2 shadow-sm shrink-0">
           <Megaphone className="w-4 h-4 text-primary shrink-0" />
           <span className="text-xs font-semibold text-muted-foreground">Campaign:</span>
           {campaigns.length > 0 ? (

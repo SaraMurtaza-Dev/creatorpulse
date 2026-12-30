@@ -208,19 +208,19 @@ export default function CampaignsClientPage() {
   const totalOnboarded = campaigns.reduce((sum, c) => sum + (c.pipeline?.onboarded || 0), 0);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <div className="w-full space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="min-w-0 flex-1">
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2.5">
-            <Megaphone className="w-7 h-7 text-primary" />
+            <Megaphone className="w-7 h-7 text-primary shrink-0" />
             Brand Campaigns &amp; Product Briefs
           </h1>
-          <p className="text-muted-foreground mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Define product descriptions, target niches, audience geography, deliverables, compensation terms, and outreach tone.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <Button variant="outline" onClick={() => loadCampaigns()} disabled={loading} className="gap-2">
             <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
             Refresh

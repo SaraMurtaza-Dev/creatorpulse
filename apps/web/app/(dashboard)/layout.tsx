@@ -23,11 +23,11 @@ export default function DashboardLayout({
                     <Header />
 
                     {/* Content */}
-                    <main className="flex-1 overflow-y-auto overflow-x-hidden p-6 lg:p-10">
+                    <main className="flex-1 overflow-y-auto overflow-x-hidden px-6 lg:px-8 py-6 lg:py-8">
                         <motion.div
                             initial={{ opacity: 0, y: 10 }}
                             animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.4 }}
+                            transition={{ duration: 0.35 }}
                             className="w-full"
                         >
                             {children}

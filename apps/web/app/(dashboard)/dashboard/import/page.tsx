@@ -132,15 +132,15 @@ export default function ImportCsvPage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <div className="w-full space-y-6">
       {/* Page Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="min-w-0 flex-1">
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2.5">
-            <FileSpreadsheet className="w-7 h-7 text-primary" />
+            <FileSpreadsheet className="w-7 h-7 text-primary shrink-0" />
             Data Ingestion — Import Creator CSV
           </h1>
-          <p className="text-muted-foreground mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Upload multi-platform creator datasets (YouTube, Instagram, TikTok), validate column schemas, preview the first 10 rows, and deduplicate handles before persisting.
           </p>
         </div>
@@ -148,7 +148,7 @@ export default function ImportCsvPage() {
           variant="outline"
           onClick={handleDownloadTemplate}
           disabled={isDownloading}
-          className="gap-2"
+          className="gap-2 shrink-0"
         >
           {isDownloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
           Download Sample CSV Template

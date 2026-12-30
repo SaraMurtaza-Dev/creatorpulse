@@ -72,18 +72,18 @@ export default function AuditLogsPage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+    <div className="w-full space-y-6">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="min-w-0 flex-1">
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2.5">
-            <ShieldCheck className="w-7 h-7 text-primary" />
+            <ShieldCheck className="w-7 h-7 text-primary shrink-0" />
             Immutable Audit Logs
           </h1>
-          <p className="text-muted-foreground mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Append-only security and operational trail for authentication, API configuration, CSV imports, and outreach dispatches (NFR-07).
           </p>
         </div>
-        <Button variant="outline" onClick={() => loadLogs(actionFilter)} disabled={loading} className="gap-2">
+        <Button variant="outline" onClick={() => loadLogs(actionFilter)} disabled={loading} className="gap-2 shrink-0">
           <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
           Refresh
         </Button>

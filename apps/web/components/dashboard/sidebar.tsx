@@ -2,14 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
 import {
     MessageSquare,
     BarChart3,
     Settings,
     LogOut,
     ChevronLeft,
-    ChevronRight,
     Target,
     Inbox,
     Upload,
@@ -51,88 +49,88 @@ export function Sidebar() {
     const navItems = baseNavItems.filter((item) => !item.adminOnly || isAdmin);
 
     return (
-        <motion.aside
-            initial={false}
-            animate={{ width: isCollapsed ? "80px" : "256px" }}
-            transition={{ type: "spring", stiffness: 320, damping: 32 }}
+        <aside
+            style={{ width: isCollapsed ? 72 : 256 }}
             className={cn(
                 "relative h-screen bg-card/85 backdrop-blur-xl border-r border-border flex flex-col z-[100] shrink-0",
+                "transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[width]",
                 "hidden lg:flex"
             )}
         >
-            {/* Content Wrapper */}
+            {/* Content Wrapper — fixed px-4 (16px) so 16 + 40 + 16 = 72px collapsed, icons never jump */}
             <div className="flex-1 flex flex-col overflow-hidden">
                 {/* Logo Section */}
-                <div className={cn("h-20 border-b border-border/60 flex items-center shrink-0", isCollapsed ? "justify-center px-3" : "px-5")}>
-                    <Link href="/dashboard/targeting" className="flex items-center gap-3 group min-w-0">
-                        <div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center shrink-0 p-1 border border-primary/15 shadow-xs">
+                <div className="h-20 px-4 border-b border-border/60 flex items-center shrink-0 overflow-hidden">
+                    <Link href="/dashboard/targeting" className="flex items-center group min-w-0">
+                        <div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center shrink-0 p-1.5 border border-primary/15 shadow-xs">
                             <Logo className="w-full h-full" />
                         </div>
-                        <AnimatePresence initial={false}>
-                            {!isCollapsed && (
-                                <motion.div
-                                    initial={{ opacity: 0, x: -8 }}
-                                    animate={{ opacity: 1, x: 0 }}
-                                    exit={{ opacity: 0, x: -8, transition: { duration: 0.1 } }}
-                                    transition={{ duration: 0.2 }}
-                                    className="flex flex-col min-w-0"
-                                >
-                                    <span className="font-bold text-[17px] tracking-tight text-foreground leading-tight truncate">
-                                        CreatorPulse AI
-                                    </span>
-                                    <span className="text-[11px] font-medium text-primary/80 tracking-wide mt-0.5 truncate">
-                                        {isAdmin ? "System Admin" : "Campaign Manager"}
-                                    </span>
-                                </motion.div>
+                        <div
+                            className={cn(
+                                "ml-3 flex flex-col min-w-0 whitespace-nowrap transition-all duration-200 ease-out",
+                                isCollapsed ? "opacity-0 -translate-x-2 pointer-events-none" : "opacity-100 translate-x-0"
                             )}
-                        </AnimatePresence>
+                        >
+                            <span className="font-bold text-[17px] tracking-tight text-foreground leading-tight">
+                                CreatorPulse AI
+                            </span>
+                            <span className="text-[11px] font-medium text-primary/80 tracking-wide mt-0.5">
+                                {isAdmin ? "System Admin" : "Campaign Manager"}
+                            </span>
+                        </div>
                     </Link>
                 </div>
 
                 {/* Navigation Items */}
-                <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto no-scrollbar">
+                <nav className="flex-1 px-4 py-4 space-y-1.5 overflow-y-auto overflow-x-hidden no-scrollbar">
                     {navItems.map((item) => {
                         const isActive = pathname === item.href;
                         const Icon = item.icon;
 
                         return (
-                            <Link key={item.href} href={item.href} title={isCollapsed ? item.label : undefined}>
+                            <Link
+                                key={item.href}
+                                href={item.href}
+                                title={isCollapsed ? item.label : undefined}
+                                className="block"
+                            >
                                 <div
                                     className={cn(
-                                        "relative flex items-center rounded-xl transition-all duration-150 group cursor-pointer",
-                                        isCollapsed ? "justify-center px-0 py-2.5" : "gap-3 px-3.5 py-2.5",
+                                        "relative flex items-center h-10 w-full rounded-xl overflow-hidden transition-colors duration-150 group cursor-pointer",
                                         isActive
                                             ? "bg-primary text-primary-foreground shadow-sm"
                                             : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
                                     )}
                                 >
-                                    <Icon
-                                        className={cn(
-                                            "w-[18px] h-[18px] shrink-0 transition-colors",
-                                            isActive
-                                                ? "text-primary-foreground"
-                                                : "text-muted-foreground group-hover:text-primary"
-                                        )}
-                                    />
-                                    <AnimatePresence initial={false}>
-                                        {!isCollapsed && (
-                                            <motion.span
-                                                initial={{ opacity: 0 }}
-                                                animate={{ opacity: 1 }}
-                                                exit={{ opacity: 0, transition: { duration: 0.08 } }}
-                                                transition={{ duration: 0.15 }}
-                                                className={cn(
-                                                    "text-sm tracking-tight whitespace-nowrap truncate",
-                                                    isActive ? "font-semibold" : "font-medium"
-                                                )}
-                                            >
-                                                {item.label}
-                                            </motion.span>
-                                        )}
-                                    </AnimatePresence>
+                                    {/* Fixed 40x40 icon slot — stays dead-center in 72px collapsed & never shifts */}
+                                    <span className="w-10 h-10 shrink-0 flex items-center justify-center">
+                                        <Icon
+                                            className={cn(
+                                                "w-[18px] h-[18px] transition-colors",
+                                                isActive
+                                                    ? "text-primary-foreground"
+                                                    : "text-muted-foreground group-hover:text-primary"
+                                            )}
+                                        />
+                                    </span>
 
-                                    {isActive && !isCollapsed && (
-                                        <span className="ml-auto w-1.5 h-1.5 rounded-full bg-primary-foreground/90 shrink-0" />
+                                    <span
+                                        className={cn(
+                                            "pr-3 text-sm tracking-tight whitespace-nowrap transition-opacity duration-200",
+                                            isActive ? "font-semibold" : "font-medium",
+                                            isCollapsed ? "opacity-0" : "opacity-100"
+                                        )}
+                                    >
+                                        {item.label}
+                                    </span>
+
+                                    {isActive && (
+                                        <span
+                                            className={cn(
+                                                "ml-auto mr-3 w-1.5 h-1.5 rounded-full bg-primary-foreground/90 shrink-0 transition-opacity duration-150",
+                                                isCollapsed ? "opacity-0" : "opacity-100"
+                                            )}
+                                        />
                                     )}
                                 </div>
                             </Link>
@@ -141,7 +139,7 @@ export function Sidebar() {
                 </nav>
 
                 {/* Bottom Actions */}
-                <div className="p-3 border-t border-border/60 mt-auto">
+                <div className="px-4 py-3 border-t border-border/60 mt-auto overflow-hidden">
                     <button
                         type="button"
                         onClick={() => {
@@ -150,38 +148,37 @@ export function Sidebar() {
                             window.location.href = "/login";
                         }}
                         title={isCollapsed ? "Log Out" : undefined}
-                        className={cn(
-                            "w-full flex items-center rounded-xl text-muted-foreground hover:text-rose-600 hover:bg-rose-500/10 transition-colors cursor-pointer group",
-                            isCollapsed ? "justify-center px-0 py-2.5" : "gap-3 px-3.5 py-2.5"
-                        )}
+                        className="flex items-center h-10 w-full rounded-xl overflow-hidden text-muted-foreground hover:text-rose-600 hover:bg-rose-500/10 transition-colors cursor-pointer group"
                     >
-                        <LogOut className="w-[18px] h-[18px] shrink-0" />
-                        <AnimatePresence initial={false}>
-                            {!isCollapsed && (
-                                <motion.span
-                                    initial={{ opacity: 0 }}
-                                    animate={{ opacity: 1 }}
-                                    exit={{ opacity: 0, transition: { duration: 0.08 } }}
-                                    transition={{ duration: 0.15 }}
-                                    className="text-sm font-medium tracking-tight whitespace-nowrap"
-                                >
-                                    Log Out
-                                </motion.span>
+                        <span className="w-10 h-10 shrink-0 flex items-center justify-center">
+                            <LogOut className="w-[18px] h-[18px]" />
+                        </span>
+                        <span
+                            className={cn(
+                                "pr-3 text-sm font-medium tracking-tight whitespace-nowrap transition-opacity duration-200",
+                                isCollapsed ? "opacity-0" : "opacity-100"
                             )}
-                        </AnimatePresence>
+                        >
+                            Log Out
+                        </span>
                     </button>
                 </div>
             </div>
 
-            {/* Collapse Toggle */}
+            {/* Collapse Toggle — smooth 180deg chevron rotation */}
             <button
                 type="button"
                 aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
                 onClick={() => setIsCollapsed(!isCollapsed)}
-                className="absolute -right-3.5 top-6 w-7 h-7 bg-card border border-border rounded-full flex items-center justify-center shadow-sm text-muted-foreground hover:bg-primary hover:text-primary-foreground hover:border-primary transition-colors z-[101]"
+                className="absolute -right-3.5 top-[26px] w-7 h-7 bg-card border border-border rounded-full flex items-center justify-center shadow-sm text-muted-foreground hover:bg-primary hover:text-primary-foreground hover:border-primary transition-colors z-[101]"
             >
-                {isCollapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
+                <ChevronLeft
+                    className={cn(
+                        "w-3.5 h-3.5 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                        isCollapsed ? "rotate-180" : "rotate-0"
+                    )}
+                />
             </button>
-        </motion.aside>
+        </aside>
     );
 }

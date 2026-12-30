@@ -133,7 +133,7 @@ export default function SettingsPage() {
         .toUpperCase();
 
     return (
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 pb-12 space-y-6">
+        <div className="w-full pb-8 space-y-6">
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full space-y-6">
                 {/* Page Header + Segmented Tab Switcher */}
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">

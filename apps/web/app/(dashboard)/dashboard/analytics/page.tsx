@@ -123,20 +123,20 @@ export default function ExecutiveAnalyticsPage() {
   const totalSentimentReplies = (data?.sentiment_breakdown || []).reduce((s, x) => s + x.value, 0);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <div className="w-full space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="min-w-0 flex-1">
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2.5">
-            <BarChart3 className="w-7 h-7 text-primary" />
+            <BarChart3 className="w-7 h-7 text-primary shrink-0" />
             Executive Analytics &amp; Funnel Reporting
           </h1>
-          <p className="text-muted-foreground mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Real-time creator index totals, CRM funnel conversion metrics, NLP sentiment breakdown, and exportable CSV/PDF reports.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <select
             aria-label="Filter analytics by campaign"
             value={selectedCampaignId}

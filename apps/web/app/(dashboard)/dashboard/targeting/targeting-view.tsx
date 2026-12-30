@@ -364,34 +364,34 @@ export default function TargetingClientPage() {
   const pageEnd = Math.min(offset + PAGE_SIZE, total);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-5">
+    <div className="w-full space-y-6">
       {/* Header + Active Campaign Selector */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="min-w-0 flex-1">
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2.5">
-            <Target className="w-7 h-7 text-primary" />
+            <Target className="w-7 h-7 text-primary shrink-0" />
             Creator Discovery Hub
           </h1>
-          <p className="text-muted-foreground mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Filter indexed YouTube, Instagram, and TikTok creators and assign matches to an active Brand Campaign.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <Button
             onClick={() => {
               setYtResult(null);
               setEnrichOpen(true);
             }}
-            className="gap-2 bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
+            className="h-10 gap-2 bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm shrink-0"
           >
             <Youtube className="w-4 h-4" />
             Live Enrich / Search YouTube
           </Button>
 
-          <div className="flex flex-wrap items-center gap-2.5 bg-card border border-border rounded-xl px-3.5 py-2 shadow-sm">
+          <div className="flex items-center gap-2 bg-card border border-border rounded-xl px-3 py-1.5 shadow-sm shrink-0">
             <Megaphone className="w-4 h-4 text-primary shrink-0" />
-            <span className="text-xs font-semibold text-muted-foreground">Target Campaign:</span>
+            <span className="text-xs font-semibold text-muted-foreground whitespace-nowrap">Target Campaign:</span>
             {campaigns.length > 0 ? (
               <select
                 aria-label="Target active campaign"
@@ -400,7 +400,7 @@ export default function TargetingClientPage() {
                   setSelectedCampaignId(e.target.value ? Number(e.target.value) : "");
                   setOffset(0);
                 }}
-                className="h-8 rounded-md border border-input bg-background px-2.5 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 max-w-[240px]"
+                className="h-8 rounded-md border border-input bg-background px-2.5 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 max-w-[200px]"
               >
                 {campaigns.map((c) => (
                   <option key={c.id} value={c.id}>
