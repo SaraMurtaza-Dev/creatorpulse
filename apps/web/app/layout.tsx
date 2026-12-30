@@ -75,13 +75,10 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/logo/favicon/favicon.ico" },
-      { url: "/logo/favicon/favicon-96x96.png", sizes: "96x96", type: "image/png" },
-      { url: "/logo/favicon/favicon.svg", type: "image/svg+xml" },
+      { url: "/logo/favicon/favicon.svg?v=3", type: "image/svg+xml" },
     ],
-    apple: [
-      { url: "/logo/favicon/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
-    ],
+    shortcut: "/logo/favicon/favicon.svg?v=3",
+    apple: "/logo/favicon/favicon.svg?v=3",
   },
   manifest: "/logo/favicon/site.webmanifest",
 };
