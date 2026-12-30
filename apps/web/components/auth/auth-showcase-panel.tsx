@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { Sparkles } from "lucide-react";
 import { Logo } from "@/components/dashboard/logo";
@@ -9,31 +9,15 @@ interface AuthShowcasePanelProps {
   variant: "login" | "signup";
 }
 
-const TELEMETRY_PILLS = [
-  { label: "AI BRAND-FIT", value: "94% Match · @mayalinskin" },
-  { label: "LIVE DISCOVERY", value: "2,100+ Creators · 1.8 ms" },
-  { label: "OUTREACH GATE", value: "3-Step Sequence · Approved ✓" },
-  { label: "REPLY TRIAGE", value: "Interested → Negotiating" },
-];
-
 export function AuthShowcasePanel({ variant }: AuthShowcasePanelProps) {
   const isLogin = variant === "login";
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [activeSignal, setActiveSignal] = useState(0);
+  const wrapRef = useRef<HTMLDivElement>(null);
 
-  // Cycle live telemetry readout
-  useEffect(() => {
-    const id = setInterval(() => {
-      setActiveSignal((prev) => (prev + 1) % TELEMETRY_PILLS.length);
-    }, 2800);
-    return () => clearInterval(id);
-  }, []);
-
-  // 60fps Interactive Orbital Pulse Network + Mouse-Magnetic Constellation Canvas
+  // 60fps Interactive 3D Kinetic Cobalt & Cream Pulse Wave Canvas
   useEffect(() => {
     const canvas = canvasRef.current;
-    const wrap = containerRef.current;
+    const wrap = wrapRef.current;
     if (!canvas || !wrap) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
@@ -43,45 +27,7 @@ export function AuthShowcasePanel({ variant }: AuthShowcasePanelProps) {
     let height = 0;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    const mouse = { x: -9999, y: -9999, active: false };
-
-    interface OrbitNode {
-      orbitR: number;
-      angle: number;
-      speed: number;
-      size: number;
-      color: string;
-      eccentricity: number;
-      tilt: number;
-      x: number;
-      y: number;
-    }
-
-    const palette = ["#1E37CC", "#4E6BFF", "#8FA6FF", "#F3F0E6"];
-    const nodes: OrbitNode[] = Array.from({ length: 34 }, (_, i) => {
-      const ring = i % 4;
-      return {
-        orbitR: 58 + ring * 44 + (i % 3) * 8,
-        angle: (i / 34) * Math.PI * 2 + ring * 0.7,
-        speed: (0.0022 + (3 - ring) * 0.0009) * (ring % 2 === 0 ? 1 : -1),
-        size: i % 5 === 0 ? 4.2 : 2.5,
-        color: palette[i % palette.length],
-        eccentricity: 0.62 + (ring % 2) * 0.14,
-        tilt: ring * 0.22 - 0.3,
-        x: 0,
-        y: 0,
-      };
-    });
-
-    interface PulseWave {
-      r: number;
-      maxR: number;
-      alpha: number;
-    }
-    const waves: PulseWave[] = [
-      { r: 24, maxR: 215, alpha: 0.45 },
-      { r: 120, maxR: 215, alpha: 0.22 },
-    ];
+    const mouse = { x: 0.5, y: 0.5, targetX: 0.5, targetY: 0.5, active: false };
 
     const resize = () => {
       const rect = wrap.getBoundingClientRect();
@@ -89,6 +35,8 @@ export function AuthShowcasePanel({ variant }: AuthShowcasePanelProps) {
       height = rect.height;
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
@@ -96,141 +44,106 @@ export function AuthShowcasePanel({ variant }: AuthShowcasePanelProps) {
     window.addEventListener("resize", resize);
 
     const onMove = (e: MouseEvent) => {
-      const rect = canvas.getBoundingClientRect();
-      mouse.x = e.clientX - rect.left;
-      mouse.y = e.clientY - rect.top;
+      const rect = wrap.getBoundingClientRect();
+      mouse.targetX = (e.clientX - rect.left) / Math.max(1, rect.width);
+      mouse.targetY = (e.clientY - rect.top) / Math.max(1, rect.height);
       mouse.active = true;
     };
     const onLeave = () => {
+      mouse.targetX = 0.5;
+      mouse.targetY = 0.5;
       mouse.active = false;
     };
 
     wrap.addEventListener("mousemove", onMove);
     wrap.addEventListener("mouseleave", onLeave);
 
+    let t = 0;
+
+    // 7 layered silk harmonic ribbons in Royal Cobalt, Periwinkle, and Warm Cream
+    const ribbons = [
+      { amp: 44, freq: 0.011, speed: 0.018, phase: 0.0, color: "rgba(30, 55, 204, 0.95)", width: 2.6, glow: 18 },
+      { amp: 36, freq: 0.014, speed: 0.022, phase: 1.1, color: "rgba(78, 107, 255, 0.85)", width: 2.1, glow: 14 },
+      { amp: 52, freq: 0.009, speed: 0.014, phase: 2.3, color: "rgba(147, 168, 255, 0.65)", width: 1.6, glow: 10 },
+      { amp: 28, freq: 0.017, speed: 0.025, phase: 3.4, color: "rgba(243, 240, 230, 0.85)", width: 1.4, glow: 8 },
+      { amp: 48, freq: 0.012, speed: 0.016, phase: 4.5, color: "rgba(59, 91, 255, 0.55)", width: 1.3, glow: 10 },
+      { amp: 32, freq: 0.015, speed: 0.02, phase: 5.2, color: "rgba(184, 199, 255, 0.45)", width: 1.1, glow: 6 },
+      { amp: 22, freq: 0.02, speed: 0.028, phase: 0.6, color: "rgba(243, 240, 230, 0.35)", width: 1.0, glow: 4 },
+    ];
+
     const draw = () => {
       ctx.clearRect(0, 0, width, height);
-      const cx = width / 2;
-      const cy = height / 2;
+      t += 1;
 
-      // 1. Subtle architectural orbital tracks
-      [62, 108, 154, 198].forEach((r, idx) => {
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(idx * 0.22 - 0.3);
-        ctx.beginPath();
-        ctx.ellipse(0, 0, r, r * (0.62 + (idx % 2) * 0.14), 0, 0, Math.PI * 2);
-        ctx.strokeStyle = "rgba(147, 168, 255, 0.12)";
-        ctx.lineWidth = 1;
-        ctx.setLineDash(idx % 2 === 0 ? [3, 6] : []);
-        ctx.stroke();
-        ctx.restore();
-      });
+      mouse.x += (mouse.targetX - mouse.x) * 0.07;
+      mouse.y += (mouse.targetY - mouse.y) * 0.07;
 
-      // 2. Expanding Royal Cobalt radar pulse rings
-      waves.forEach((w) => {
-        w.r += 0.65;
-        if (w.r > w.maxR) w.r = 22;
-        const progress = (w.r - 22) / (w.maxR - 22);
-        const alpha = (1 - progress) * 0.42;
+      const midY = height * 0.5;
+      const mousePixelX = mouse.x * width;
+      const mouseInfluenceY = (mouse.y - 0.5) * 58;
 
-        ctx.beginPath();
-        ctx.arc(cx, cy, w.r, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(78, 107, 255, ${alpha.toFixed(3)})`;
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-      });
-
-      // 3. Update & compute orbiting node positions (with smooth mouse attraction)
-      nodes.forEach((n) => {
-        n.angle += n.speed;
-        const rx = Math.cos(n.angle) * n.orbitR;
-        const ry = Math.sin(n.angle) * n.orbitR * n.eccentricity;
-        const cosT = Math.cos(n.tilt);
-        const sinT = Math.sin(n.tilt);
-
-        let x = cx + rx * cosT - ry * sinT;
-        let y = cy + rx * sinT + ry * cosT;
-
-        if (mouse.active) {
-          const dx = mouse.x - x;
-          const dy = mouse.y - y;
-          const dist = Math.hypot(dx, dy);
-          if (dist < 130 && dist > 1) {
-            const pull = ((130 - dist) / 130) * 18;
-            x += (dx / dist) * pull;
-            y += (dy / dist) * pull;
-          }
-        }
-
-        n.x = x;
-        n.y = y;
-      });
-
-      // 4. Synaptic connection beams between nearby nodes & mouse cursor
-      for (let i = 0; i < nodes.length; i++) {
-        const a = nodes[i];
-        for (let j = i + 1; j < nodes.length; j++) {
-          const b = nodes[j];
-          const d = Math.hypot(a.x - b.x, a.y - b.y);
-          if (d < 78) {
-            const alpha = (1 - d / 78) * 0.3;
-            ctx.beginPath();
-            ctx.moveTo(a.x, a.y);
-            ctx.lineTo(b.x, b.y);
-            ctx.strokeStyle = `rgba(147, 168, 255, ${alpha.toFixed(3)})`;
-            ctx.lineWidth = 1;
-            ctx.stroke();
-          }
-        }
-
-        if (mouse.active) {
-          const dm = Math.hypot(a.x - mouse.x, a.y - mouse.y);
-          if (dm < 125) {
-            const alpha = (1 - dm / 125) * 0.65;
-            ctx.beginPath();
-            ctx.moveTo(a.x, a.y);
-            ctx.lineTo(mouse.x, mouse.y);
-            ctx.strokeStyle = `rgba(94, 123, 255, ${alpha.toFixed(3)})`;
-            ctx.lineWidth = 1.25;
-            ctx.stroke();
-          }
-        }
-      }
-
-      // 5. Render glowing creator nodes
-      nodes.forEach((n) => {
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, n.size, 0, Math.PI * 2);
-        ctx.fillStyle = n.color;
-        ctx.shadowColor = n.color;
-        ctx.shadowBlur = n.size > 3 ? 14 : 6;
-        ctx.fill();
-        ctx.shadowBlur = 0;
-      });
-
-      // 6. Luminous Central CreatorPulse Core
-      const coreGlow = ctx.createRadialGradient(cx, cy, 4, cx, cy, 44);
-      coreGlow.addColorStop(0, "rgba(94, 123, 255, 0.95)");
-      coreGlow.addColorStop(0.45, "rgba(30, 55, 204, 0.45)");
-      coreGlow.addColorStop(1, "rgba(30, 55, 204, 0)");
+      // Subtle center horizon line
       ctx.beginPath();
-      ctx.arc(cx, cy, 44, 0, Math.PI * 2);
-      ctx.fillStyle = coreGlow;
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.arc(cx, cy, 18, 0, Math.PI * 2);
-      ctx.fillStyle = "#1E37CC";
-      ctx.fill();
-      ctx.strokeStyle = "rgba(243, 240, 230, 0.75)";
-      ctx.lineWidth = 1.5;
+      ctx.moveTo(0, midY);
+      ctx.lineTo(width, midY);
+      ctx.strokeStyle = "rgba(147, 168, 255, 0.09)";
+      ctx.lineWidth = 1;
       ctx.stroke();
 
-      ctx.beginPath();
-      ctx.arc(cx, cy, 5, 0, Math.PI * 2);
-      ctx.fillStyle = "#F3F0E6";
-      ctx.fill();
+      // Draw each silky harmonic pulse wave
+      ribbons.forEach((r, idx) => {
+        ctx.beginPath();
+        const step = 4;
+        for (let x = 0; x <= width; x += step) {
+          const normX = x / width;
+          // Smooth bell envelope so waves taper gracefully at left & right edges
+          const envelope = Math.sin(normX * Math.PI);
+          const distToMouse = Math.abs(x - mousePixelX);
+          const localBoost = Math.exp(-(distToMouse * distToMouse) / (2 * 130 * 130));
+
+          const primaryWave =
+            Math.sin(x * r.freq + t * r.speed + r.phase) * r.amp * (0.55 + 0.65 * envelope);
+          const secondaryWave =
+            Math.cos(x * r.freq * 1.9 - t * r.speed * 0.8 + idx) * (r.amp * 0.28) * envelope;
+          const cursorLift = localBoost * mouseInfluenceY * (0.45 + idx * 0.1);
+
+          const y = midY + primaryWave + secondaryWave + cursorLift;
+
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+
+        ctx.strokeStyle = r.color;
+        ctx.lineWidth = r.width;
+        ctx.shadowColor = r.color;
+        ctx.shadowBlur = r.glow;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Luminous traveling light bead riding the top 3 ribbons
+        if (idx < 3) {
+          const beadX = ((t * (1.8 + idx * 0.6) + idx * 170) % (width + 80)) - 40;
+          if (beadX >= 0 && beadX <= width) {
+            const normX = beadX / width;
+            const envelope = Math.sin(normX * Math.PI);
+            const distToMouse = Math.abs(beadX - mousePixelX);
+            const localBoost = Math.exp(-(distToMouse * distToMouse) / (2 * 130 * 130));
+            const beadY =
+              midY +
+              Math.sin(beadX * r.freq + t * r.speed + r.phase) * r.amp * (0.55 + 0.65 * envelope) +
+              Math.cos(beadX * r.freq * 1.9 - t * r.speed * 0.8 + idx) * (r.amp * 0.28) * envelope +
+              localBoost * mouseInfluenceY * (0.45 + idx * 0.1);
+
+            ctx.beginPath();
+            ctx.arc(beadX, beadY, idx === 0 ? 4 : 3, 0, Math.PI * 2);
+            ctx.fillStyle = "#F3F0E6";
+            ctx.shadowColor = "#93A8FF";
+            ctx.shadowBlur = 16;
+            ctx.fill();
+            ctx.shadowBlur = 0;
+          }
+        }
+      });
 
       rafId = requestAnimationFrame(draw);
     };
@@ -245,17 +158,15 @@ export function AuthShowcasePanel({ variant }: AuthShowcasePanelProps) {
     };
   }, []);
 
-  const currentTelemetry = TELEMETRY_PILLS[activeSignal];
-
   return (
     <div className="hidden lg:flex lg:w-[48%] xl:w-[50%] relative overflow-hidden bg-[#0C132E] text-white flex-col justify-between p-10 xl:p-12 select-none">
-      {/* Subtle Cobalt Horizon Aura */}
+      {/* Soft Cobalt Ambient Depth */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 right-[-10%] h-[420px] w-[420px] rounded-full blur-[110px] opacity-55"
+        className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[380px] w-[520px] rounded-full blur-[120px] opacity-40"
         style={{
           background:
-            "radial-gradient(circle, rgba(30,55,204,0.95) 0%, rgba(94,123,255,0.35) 55%, transparent 75%)",
+            "radial-gradient(ellipse at center, rgba(30,55,204,0.95) 0%, rgba(94,123,255,0.3) 55%, transparent 80%)",
         }}
       />
 
@@ -270,58 +181,39 @@ export function AuthShowcasePanel({ variant }: AuthShowcasePanelProps) {
           </span>
         </div>
 
-        <span className="inline-flex items-center gap-2 rounded-full bg-white/[0.06] border border-white/12 px-3 py-1 font-mono text-[10.5px] uppercase tracking-[0.14em] text-[#B8C7FF]">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#5E7BFF] animate-pulse" />
-          Interactive AI Network
-        </span>
+
       </div>
 
-      {/* CENTER: Editorial Serif Headline + Live 60fps Interactive Orbital Network Canvas */}
-      <div className="relative z-10 flex-1 flex flex-col justify-center py-6">
+      {/* CENTER: Monumental Editorial Headline + Full-Width Interactive Kinetic Pulse Wave */}
+      <div className="relative z-10 flex-1 flex flex-col justify-center py-8">
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="space-y-2 max-w-md"
+          transition={{ duration: 0.55 }}
+          className="space-y-3 max-w-md"
         >
           <p className="inline-flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.18em] text-[#9EB0FF]">
             <Sparkles className="h-3.5 w-3.5" />
             {isLogin ? "Welcome Back" : "Start in Seconds"}
           </p>
-          <h2 className="font-serif text-3xl xl:text-[42px] font-normal tracking-[-0.025em] leading-[1.08] text-white">
+          <h2 className="font-serif text-4xl xl:text-[46px] font-normal tracking-[-0.025em] leading-[1.08] text-white">
             {isLogin
               ? "Pick up right where your creator campaigns left off."
               : "Build your creator engine in one calm workspace."}
           </h2>
+          <p className="text-sm leading-relaxed text-slate-300/80">
+            Sub-second multi-platform discovery, honest Brand-Fit scoring, and personal 3-step
+            outreach you approve first.
+          </p>
         </motion.div>
 
-        {/* Interactive Orbital Canvas Stage */}
+        {/* Full-Bleed Interactive Silk Pulse Waveform */}
         <div
-          ref={containerRef}
-          className="relative mt-4 h-[300px] xl:h-[340px] w-full cursor-crosshair"
+          ref={wrapRef}
+          className="relative -mx-10 xl:-mx-12 mt-8 h-[220px] xl:h-[250px] cursor-pointer"
         >
-          <canvas ref={canvasRef} className="h-full w-full block" />
-
-          {/* Minimal Floating Live Telemetry Readout */}
-          <motion.div
-            key={currentTelemetry.label}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35 }}
-            className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#0C132E]/85 backdrop-blur-md border border-white/15 px-4 py-1.5 shadow-lg flex items-center gap-2.5"
-          >
-            <span className="h-2 w-2 rounded-full bg-[#4E6BFF] animate-pulse" />
-            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#9EB0FF]">
-              {currentTelemetry.label}
-            </span>
-            <span className="text-white/25">·</span>
-            <span className="text-xs font-medium text-white">{currentTelemetry.value}</span>
-          </motion.div>
+          <canvas ref={canvasRef} className="block" />
         </div>
-
-        <p className="text-center font-mono text-[10.5px] text-slate-400/80 tracking-wide">
-          Move your cursor across the network to connect creator signals
-        </p>
       </div>
 
       {/* BOTTOM: Clean Editorial Typographic Metric Bar */}

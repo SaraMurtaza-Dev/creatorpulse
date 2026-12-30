@@ -78,11 +78,10 @@ export function ApolloShowcase() {
                   ].map((a) => (
                     <div
                       key={a.label}
-                      className={`rounded-lg border p-2.5 text-center space-y-1 ${
-                        a.primary
-                          ? "bg-[#1E37CC] border-[#1E37CC] text-white"
-                          : "bg-[#FAF8F2] border-[#E5E0D2] text-[#0C132E]"
-                      }`}
+                      className={`rounded-lg border p-2.5 text-center space-y-1 ${a.primary
+                        ? "bg-[#1E37CC] border-[#1E37CC] text-white"
+                        : "bg-[#FAF8F2] border-[#E5E0D2] text-[#0C132E]"
+                        }`}
                     >
                       <a.icon className="h-3.5 w-3.5 mx-auto" />
                       <p className="text-[10px] font-medium">{a.label}</p>

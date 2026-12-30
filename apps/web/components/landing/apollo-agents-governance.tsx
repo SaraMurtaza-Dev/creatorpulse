@@ -4,7 +4,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
-import { Plus, Minus, ArrowRight, ShieldCheck } from "lucide-react";
+import {
+  Plus,
+  Minus,
+  ArrowRight,
+  ShieldCheck,
+  Users,
+  Lock,
+  CheckCircle2,
+  MailCheck,
+  FlaskConical,
+  FileSearch,
+  Gauge,
+  FileDown,
+} from "lucide-react";
 
 const AGENT_ITEMS = [
   {
@@ -30,14 +43,54 @@ const AGENT_ITEMS = [
 ];
 
 const GOVERNANCE_BADGES = [
-  { code: "RBAC", label: "Role Access" },
-  { code: "AES", label: "Fernet Keys" },
-  { code: "HITL", label: "Approval Gate" },
-  { code: "UNSUB", label: "1-Click Opt-Out" },
-  { code: "SAFE", label: "Sandbox Mode" },
-  { code: "AUDIT", label: "Event Logs" },
-  { code: "NFR-01", label: "< 1s Latency" },
-  { code: "EXPORT", label: "CSV & PDF" },
+  {
+    code: "RBAC",
+    label: "Role-Based Access",
+    detail: "Admin & Campaign Manager permissions",
+    icon: Users,
+  },
+  {
+    code: "AES",
+    label: "Fernet Encryption",
+    detail: "API keys encrypted at rest in Postgres",
+    icon: Lock,
+  },
+  {
+    code: "HITL",
+    label: "Human Approval Gate",
+    detail: "Every email staged before launch",
+    icon: CheckCircle2,
+  },
+  {
+    code: "NFR-08",
+    label: "1-Click Unsubscribe",
+    detail: "List-Unsubscribe headers on all sends",
+    icon: MailCheck,
+  },
+  {
+    code: "SAFE",
+    label: "Sandbox Mode",
+    detail: "Zero-risk testing without live emails",
+    icon: FlaskConical,
+  },
+  {
+    code: "AUDIT",
+    label: "Immutable Audit Logs",
+    detail: "Full history of auth, imports & sends",
+    icon: FileSearch,
+  },
+  {
+    code: "NFR-01",
+    label: "Sub-Second Search",
+    detail: "1.8 ms median across 2,100+ profiles",
+    icon: Gauge,
+  },
+  {
+    code: "EXPORT",
+    label: "Executive Exports",
+    detail: "1-click CSV & PDF funnel summaries",
+    icon: FileDown,
+  },
 ];
 
 const ROLE_CARDS = [
@@ -71,19 +124,185 @@ export function ApolloAgentsGovernance() {
   const router = useRouter();
   const [openIdx, setOpenIdx] = useState<number>(0);
   const [ctaEmail, setCtaEmail] = useState("");
-  const orbRef = useRef<HTMLDivElement>(null);
+  const globeCanvasRef = useRef<HTMLCanvasElement>(null);
+  const globeWrapRef = useRef<HTMLDivElement>(null);
+  const pulseImpulseRef = useRef<number>(0);
 
+  // Trigger a kinetic burst on the 3D particle globe whenever the active agent changes
   useEffect(() => {
-    if (!orbRef.current) return;
-    const ctx = gsap.context(() => {
-      gsap.to(".cobalt-orb-spin", {
-        rotate: 360,
-        duration: 28,
-        repeat: -1,
-        ease: "none",
+    pulseImpulseRef.current = 1;
+  }, [openIdx]);
+
+  // 60fps 3D Fibonacci Particle Globe + Meridian Pulse Wave in Royal Cobalt & Midnight Navy
+  useEffect(() => {
+    const canvas = globeCanvasRef.current;
+    const wrap = globeWrapRef.current;
+    if (!canvas || !wrap) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let rafId = 0;
+    let size = 340;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const resize = () => {
+      const rect = wrap.getBoundingClientRect();
+      size = Math.min(rect.width || 380, 400);
+      canvas.width = Math.floor(size * dpr);
+      canvas.height = Math.floor(size * dpr);
+      canvas.style.width = `${size}px`;
+      canvas.style.height = `${size}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    window.addEventListener("resize", resize);
+
+    // Generate 240 evenly distributed points on a unit Fibonacci sphere
+    const count = 240;
+    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+    const basePoints = Array.from({ length: count }, (_, i) => {
+      const y = 1 - (i / (count - 1)) * 2;
+      const radiusAtY = Math.sqrt(Math.max(0, 1 - y * y));
+      const theta = goldenAngle * i;
+      return {
+        x: Math.cos(theta) * radiusAtY,
+        y,
+        z: Math.sin(theta) * radiusAtY,
+        highlight: i % 11 === 0,
+      };
+    });
+
+    let rotY = 0;
+    let rotX = 0.28;
+    let targetRotX = 0.28;
+    let speedY = 0.0055;
+    let wavePhase = 0;
+
+    const onMove = (e: MouseEvent) => {
+      const rect = wrap.getBoundingClientRect();
+      const nx = (e.clientX - rect.left) / rect.width - 0.5;
+      const ny = (e.clientY - rect.top) / rect.height - 0.5;
+      targetRotX = 0.28 + ny * 0.85;
+      speedY = 0.0055 + nx * 0.022;
+    };
+    const onLeave = () => {
+      targetRotX = 0.28;
+      speedY = 0.0055;
+    };
+
+    wrap.addEventListener("mousemove", onMove);
+    wrap.addEventListener("mouseleave", onLeave);
+
+    const draw = () => {
+      ctx.clearRect(0, 0, size, size);
+      const cx = size / 2;
+      const cy = size / 2;
+      const R = size * 0.37;
+
+      // Decay kinetic burst when switching accordion items
+      pulseImpulseRef.current *= 0.94;
+      const burst = pulseImpulseRef.current;
+
+      rotY += speedY + burst * 0.04;
+      rotX += (targetRotX - rotX) * 0.08;
+      wavePhase += 0.032 + burst * 0.04;
+
+      // Soft ambient cobalt halo behind the 3D globe
+      const halo = ctx.createRadialGradient(cx, cy, R * 0.15, cx, cy, R * 1.25);
+      halo.addColorStop(0, "rgba(30, 55, 204, 0.14)");
+      halo.addColorStop(0.6, "rgba(147, 168, 255, 0.08)");
+      halo.addColorStop(1, "rgba(253, 252, 248, 0)");
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * 1.25, 0, Math.PI * 2);
+      ctx.fillStyle = halo;
+      ctx.fill();
+
+      // Subtle architectural outer ring
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * 1.12, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(30, 55, 204, 0.14)";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 6]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const cosY = Math.cos(rotY);
+      const sinY = Math.sin(rotY);
+      const cosX = Math.cos(rotX);
+      const sinX = Math.sin(rotX);
+
+      // Project all 3D points
+      const projected = basePoints.map((p) => {
+        const wave = Math.sin(p.y * 4.5 - wavePhase);
+        const expand = 1 + (wave > 0.65 ? (wave - 0.65) * 0.12 : 0) + burst * 0.08;
+
+        // Rotate Y then X
+        const x1 = p.x * cosY - p.z * sinY;
+        const z1 = p.x * sinY + p.z * cosY;
+        const y2 = p.y * cosX - z1 * sinX;
+        const z2 = p.y * sinX + z1 * cosX;
+
+        const scale = 3.2 / (3.2 - z2);
+        return {
+          sx: cx + x1 * R * expand * scale,
+          sy: cy + y2 * R * expand * scale,
+          z: z2,
+          scale,
+          wave,
+          highlight: p.highlight,
+        };
       });
-    }, orbRef);
-    return () => ctx.revert();
+
+      // Depth-sort back to front
+      projected.sort((a, b) => a.z - b.z);
+
+      // Draw crisp synaptic chords between front highlight nodes
+      const frontHighlights = projected.filter((p) => p.highlight && p.z > -0.1);
+      for (let i = 0; i < frontHighlights.length; i++) {
+        const a = frontHighlights[i];
+        for (let j = i + 1; j < frontHighlights.length; j++) {
+          const b = frontHighlights[j];
+          const d = Math.hypot(a.sx - b.sx, a.sy - b.sy);
+          if (d < size * 0.28) {
+            const alpha = (1 - d / (size * 0.28)) * 0.32;
+            ctx.beginPath();
+            ctx.moveTo(a.sx, a.sy);
+            ctx.lineTo(b.sx, b.sy);
+            ctx.strokeStyle = `rgba(30, 55, 204, ${alpha.toFixed(3)})`;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Render 3D points with depth opacity and Royal Cobalt pulse wave
+      projected.forEach((p) => {
+        const depthAlpha = Math.max(0.12, Math.min(1, (p.z + 1.15) / 2.05));
+        const inWave = p.wave > 0.65;
+        const dotR = (p.highlight ? 3.2 : 1.9) * p.scale * (inWave ? 1.25 : 1);
+
+        ctx.beginPath();
+        ctx.arc(p.sx, p.sy, dotR, 0, Math.PI * 2);
+
+        if (inWave || p.highlight) {
+          ctx.fillStyle = `rgba(30, 55, 204, ${depthAlpha.toFixed(3)})`;
+        } else {
+          ctx.fillStyle = `rgba(12, 19, 46, ${(depthAlpha * 0.72).toFixed(3)})`;
+        }
+        ctx.fill();
+      });
+
+      rafId = requestAnimationFrame(draw);
+    };
+
+    rafId = requestAnimationFrame(draw);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", resize);
+      wrap.removeEventListener("mousemove", onMove);
+      wrap.removeEventListener("mouseleave", onLeave);
+    };
   }, []);
 
   const handleCtaSubmit = (e: React.FormEvent) => {
@@ -119,9 +338,8 @@ export function ApolloAgentsGovernance() {
                       className="flex w-full items-center justify-between text-left cursor-pointer"
                     >
                       <span
-                        className={`text-sm sm:text-base transition-colors ${
-                          isOpen ? "font-semibold text-[#1E37CC]" : "font-medium text-[#0C132E]"
-                        }`}
+                        className={`text-sm sm:text-base transition-colors ${isOpen ? "font-semibold text-[#1E37CC]" : "font-medium text-[#0C132E]"
+                          }`}
                       >
                         {item.title}
                       </span>
@@ -150,36 +368,13 @@ export function ApolloAgentsGovernance() {
             </Link>
           </div>
 
-          {/* Right Luminous Cobalt & Periwinkle Glass Orb (exact Apollo iridescent sphere in our palette) */}
-          <div ref={orbRef} className="lg:col-span-6 flex items-center justify-center">
-            <div className="relative h-[300px] w-[300px] sm:h-[360px] sm:w-[360px] rounded-full overflow-hidden shadow-[0_30px_80px_-25px_rgba(30,55,204,0.35)] border border-[#DCE3FF]">
-              <div
-                className="cobalt-orb-spin absolute -inset-12"
-                style={{
-                  background:
-                    "conic-gradient(from 40deg at 50% 50%, #F3F0E6 0deg, #9EB0FF 70deg, #1E37CC 150deg, #5E7BFF 220deg, #D8E0FF 290deg, #F3F0E6 360deg)",
-                  filter: "blur(24px)",
-                }}
-              />
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 bg-[radial-gradient(circle_at_30%_25%,rgba(255,255,255,0.65)_0%,transparent_55%)]"
-              />
-
-              {/* Floating Live Agent Pill inside Orb */}
-              <div className="absolute top-10 left-1/2 -translate-x-1/2 w-[82%] rounded-full bg-white/90 backdrop-blur-md border border-white px-4 py-2 shadow-sm flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0C132E] truncate">
-                  <span className="h-2 w-2 rounded-full bg-[#1E37CC] animate-pulse shrink-0" />
-                  {AGENT_ITEMS[openIdx].title}
-                </span>
-                <span className="font-mono text-[10px] text-[#4A5268] shrink-0">Active</span>
-              </div>
-
-              <div className="absolute bottom-12 left-1/2 -translate-x-1/2 w-[78%] rounded-xl bg-[#0C132E]/90 backdrop-blur-md px-4 py-2.5 text-center text-white shadow-lg border border-white/15">
-                <p className="font-mono text-[11px] text-[#B8C7FF]">
-                  {AGENT_ITEMS[openIdx].status}
-                </p>
-              </div>
+          {/* Right Interactive 60fps 3D Fibonacci Particle Globe */}
+          <div className="lg:col-span-6 flex items-center justify-center">
+            <div
+              ref={globeWrapRef}
+              className="relative flex items-center justify-center w-full max-w-[400px] aspect-square cursor-grab active:cursor-grabbing"
+            >
+              <canvas ref={globeCanvasRef} className="block" />
             </div>
           </div>
         </div>
@@ -239,19 +434,41 @@ export function ApolloAgentsGovernance() {
             </div>
           </div>
 
-          {/* 8 Crisp Architectural Compliance Badges */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
-            {GOVERNANCE_BADGES.map((b) => (
-              <div
-                key={b.code}
-                className="rounded-xl bg-[#F3F0E6] border border-[#E5E0D2] p-3.5 text-center space-y-2"
-              >
-                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-[#0C132E]/20 bg-white font-mono text-[10px] font-bold text-[#0C132E]">
-                  {b.code}
+          {/* Architectural 4x2 Hover-Illuminated Compliance Matrix */}
+          <div className="rounded-2xl border border-[#DFD9C9] bg-[#DFD9C9] overflow-hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px shadow-[0_12px_36px_-24px_rgba(12,19,46,0.14)]">
+            {GOVERNANCE_BADGES.map((b) => {
+              const Icon = b.icon;
+              return (
+                <div
+                  key={b.code}
+                  className="group relative bg-[#FAF8F2] hover:bg-white p-5 transition-colors duration-200 flex flex-col justify-between gap-4"
+                >
+                  {/* Sliding Royal Cobalt Top Accent Bar on Hover */}
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 top-0 h-[2px] bg-[#1E37CC] scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-300"
+                  />
+
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#E8ECFA] text-[#1E37CC] transition-colors duration-200 group-hover:bg-[#1E37CC] group-hover:text-white">
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#4A5268] bg-[#F3F0E6] border border-[#E5E0D2] px-2 py-0.5 rounded-md group-hover:border-[#1E37CC]/30 group-hover:text-[#1E37CC] transition-colors">
+                      {b.code}
+                    </span>
+                  </div>
+
+                  <div>
+                    <h4 className="text-sm font-semibold text-[#0C132E] tracking-tight">
+                      {b.label}
+                    </h4>
+                    <p className="mt-1 text-xs leading-relaxed text-[#4A5268]">
+                      {b.detail}
+                    </p>
+                  </div>
                 </div>
-                <p className="text-[10.5px] font-medium text-[#4A5268]">{b.label}</p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
